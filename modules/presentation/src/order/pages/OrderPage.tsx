@@ -170,7 +170,10 @@ const OrderPage = () => {
             const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(messageText)}`;
             window.open(waUrl, "_blank");
           } else {
-            toast.success("Gambar berhasil disalin ulang!", "Silakan tempel (Ctrl + V) di chat WhatsApp.");
+            toast.success(
+              "Gambar Nota Disalin!",
+              "Silakan tempel (Ctrl + V) langsung di chat WhatsApp atau aplikasi lain.",
+            );
           }
         }
       }, "image/png");
@@ -1420,9 +1423,9 @@ const OrderPage = () => {
         showCloseButton={true}
       >
         {lastCompletedOrder && (
-          <div className="space-y-5 flex flex-col overflow-hidden">
+          <div className="space-y-4 flex flex-col overflow-hidden h-[82vh] max-h-[82vh]">
             {/* Header info */}
-            <div className="flex flex-col gap-1 border-b border-border/30 pb-4 pr-10">
+            <div className="flex flex-col gap-1 border-b border-border/30 pb-3 pr-10 shrink-0">
               <h2 className="text-xl font-black tracking-tight text-foreground flex items-center gap-2">
                 <LuPrinter size={20} className="text-primary" />
                 {isTemporaryReceipt
@@ -1438,7 +1441,7 @@ const OrderPage = () => {
 
             {/* Simulated Receipt Paper container */}
             <div
-              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto max-h-[50vh] shadow-inner"
+              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto flex-1 min-h-0 shadow-inner"
             >
               <div className="text-center space-y-1 pb-4 border-b border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center">
                 <span className="font-bold text-sm block">
@@ -1587,18 +1590,31 @@ const OrderPage = () => {
               </div>
             </div>
             {/* Actions */}
-            <div className="flex flex-col gap-3 border-t border-border/30 pt-4 mt-2 w-full">
-              <div className="flex gap-2 w-full">
+            <div className="flex flex-col gap-2.5 border-t border-border/30 pt-3 mt-1 w-full shrink-0">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full">
                 <Button
                   variant="outline"
                   onClick={() => setIsReceiptOpen(false)}
-                  className="h-10 px-5 rounded-xl font-bold border-border/60 hover:bg-muted/50 w-full flex items-center justify-center"
+                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 w-full flex items-center justify-center text-xs"
                 >
                   Tutup Preview
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-10 px-5 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full"
+                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full text-xs"
+                  onClick={() => handleShareWA(false)}
+                  disabled={isCapturingReceipt}
+                >
+                  {isCapturingReceipt ? (
+                    <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                  ) : (
+                    <LuCopy size={13} />
+                  )}
+                  Salin Gambar
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full text-xs"
                   onClick={() => handleShareWA(true)}
                   disabled={isCapturingReceipt}
                 >

@@ -223,7 +223,10 @@ const InvoicePage = () => {
             const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(`Halo Kak ${selectedInvoice?.customerName || ""},\nBerikut adalah rincian nota transaksinya ya. Terima kasih!`)}`;
             window.open(waUrl, "_blank");
           } else {
-            toast.success("Gambar berhasil disalin ulang!", "Silakan tempel (Ctrl + V) di chat WhatsApp.");
+            toast.success(
+              "Gambar Struk Disalin!",
+              "Silakan tempel (Ctrl + V) langsung di chat WhatsApp atau aplikasi lain.",
+            );
           }
         }
       }, "image/png");
@@ -1253,13 +1256,26 @@ const InvoicePage = () => {
             </div>
 
             {/* Buttons / Actions */}
-            <div className="flex justify-end gap-2.5 border-t border-border/20 pt-4 shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border/20 pt-4 shrink-0">
               <Button
                 variant="outline"
                 className="rounded-xl text-xs font-bold px-4 border-border/50 h-10 hover:bg-muted"
                 onClick={() => setIsDetailOpen(false)}
               >
                 Tutup
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-xl text-xs font-bold px-4 border-border/50 h-10 hover:bg-muted flex items-center gap-1.5"
+                onClick={() => handleShareWA(false)}
+                disabled={isCapturingInvoice}
+              >
+                {isCapturingInvoice ? (
+                  <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                ) : (
+                  <LuCopy size={13} />
+                )}
+                Salin Gambar
               </Button>
               <Button
                 variant="outline"
@@ -2246,9 +2262,9 @@ const InvoicePage = () => {
                 : 0;
 
           return (
-            <div className="space-y-5 flex flex-col overflow-hidden">
+            <div className="space-y-4 flex flex-col overflow-hidden h-[82vh] max-h-[82vh]">
               {/* Header info */}
-              <div className="flex flex-col gap-1 border-b border-border/30 pb-4 pr-10">
+              <div className="flex flex-col gap-1 border-b border-border/30 pb-3 pr-10 shrink-0">
                 <h2 className="text-xl font-black tracking-tight text-foreground flex items-center gap-2">
                   <LuPrinter size={20} className="text-primary" />
                   Preview Struk Kasir
@@ -2259,7 +2275,7 @@ const InvoicePage = () => {
               </div>
 
               {/* Input Nominal Bayar Tunai (Opsional) */}
-              <div className="flex items-center justify-between gap-4 bg-muted/20 border border-border/50 p-3 rounded-2xl">
+              <div className="flex items-center justify-between gap-4 bg-muted/20 border border-border/50 p-2.5 rounded-2xl shrink-0">
                 <div className="flex flex-col">
                   <span className="text-xs font-bold text-foreground">
                     Uang Diterima / Tunai (Opsional)
@@ -2292,7 +2308,7 @@ const InvoicePage = () => {
               </div>
 
               {/* Simulated Receipt Paper container */}
-              <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto max-h-[50vh] shadow-inner">
+              <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto flex-1 min-h-0 shadow-inner">
               <div className="text-center space-y-1 pb-4 border-b border-dashed border-slate-300 dark:border-slate-700">
                 <span className="font-bold text-sm block">
                   DIGITAL PRINTING ERP
@@ -2455,179 +2471,211 @@ const InvoicePage = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/30 pt-4 mt-2">
-              <Button
-                variant="outline"
-                onClick={() => setIsReceiptOpen(false)}
-                className="h-10 px-5 rounded-xl font-bold border-border/60 hover:bg-muted/50"
-              >
-                Tutup Preview
-              </Button>
+            <div className="flex flex-col gap-2.5 border-t border-border/30 pt-3 mt-1 shrink-0">
+              <div className="grid grid-cols-3 gap-2 w-full">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsReceiptOpen(false)}
+                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 w-full flex items-center justify-center text-xs"
+                >
+                  Tutup Preview
+                </Button>
 
-              {/* Opsi 1: Print Agent Lokal (PC Kasir / USB) */}
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  if (!selectedInvoice) return;
-                  setIsPrinting(true);
+                <Button
+                  variant="outline"
+                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full text-xs"
+                  onClick={() => handleShareWA(false)}
+                  disabled={isCapturingInvoice}
+                >
+                  {isCapturingInvoice ? (
+                    <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                  ) : (
+                    <LuCopy size={13} />
+                  )}
+                  Salin Gambar
+                </Button>
 
-                  const effectiveReceiptDeadline = (
-                    selectedInvoice.deadline ||
-                    (spkResponse?.deadline
-                      ? formatDateTime(spkResponse.deadline)
-                      : "")
-                  )?.trim();
-                  const effectiveReceiptMemo = (
-                    selectedInvoice.notes ||
-                    spkResponse?.notes ||
-                    ""
-                  )?.trim();
+                <Button
+                  variant="outline"
+                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full text-xs"
+                  onClick={() => handleShareWA(true)}
+                  disabled={isCapturingInvoice}
+                >
+                  {isCapturingInvoice ? (
+                    <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                  ) : (
+                    <LuShare2 size={13} />
+                  )}
+                  Bagikan ke WA
+                </Button>
+              </div>
 
-                  const rawData = generateInvoiceReceiptRawData(selectedInvoice, {
-                    cashierName: currentCashierName,
-                    deadline:
-                      effectiveReceiptDeadline && effectiveReceiptDeadline !== "-"
-                        ? effectiveReceiptDeadline
-                        : undefined,
-                    memo:
-                      effectiveReceiptMemo && effectiveReceiptMemo !== "-"
-                        ? effectiveReceiptMemo
-                        : undefined,
-                    tenderedAmount: effectiveTendered,
-                    changeAmount: effectiveChange,
-                  });
+              <div className="grid grid-cols-2 gap-2 w-full">
+                {/* Opsi 1: Print Agent Lokal (PC Kasir / USB) */}
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    if (!selectedInvoice) return;
+                    setIsPrinting(true);
 
-                  try {
-                    const response = await fetch(
-                      "http://localhost:9876/print",
-                      {
-                        method: "POST",
-                        headers: {
-                          "Content-Type": "application/json",
+                    const effectiveReceiptDeadline = (
+                      selectedInvoice.deadline ||
+                      (spkResponse?.deadline
+                        ? formatDateTime(spkResponse.deadline)
+                        : "")
+                    )?.trim();
+                    const effectiveReceiptMemo = (
+                      selectedInvoice.notes ||
+                      spkResponse?.notes ||
+                      ""
+                    )?.trim();
+
+                    const rawData = generateInvoiceReceiptRawData(selectedInvoice, {
+                      cashierName: currentCashierName,
+                      deadline:
+                        effectiveReceiptDeadline && effectiveReceiptDeadline !== "-"
+                          ? effectiveReceiptDeadline
+                          : undefined,
+                      memo:
+                        effectiveReceiptMemo && effectiveReceiptMemo !== "-"
+                          ? effectiveReceiptMemo
+                          : undefined,
+                      tenderedAmount: effectiveTendered,
+                      changeAmount: effectiveChange,
+                    });
+
+                    try {
+                      const response = await fetch(
+                        "http://localhost:9876/print",
+                        {
+                          method: "POST",
+                          headers: {
+                            "Content-Type": "application/json",
+                          },
+                          body: JSON.stringify({
+                            printer_name: "PRINTER-POS",
+                            raw_data: rawData,
+                          }),
                         },
-                        body: JSON.stringify({
-                          printer_name: "PRINTER-POS",
-                          raw_data: rawData,
-                        }),
-                      },
-                    );
-
-                    if (!response.ok) {
-                      throw new Error(
-                        "Gagal memproses struk melalui Print Agent lokal.",
                       );
-                    }
 
-                    toast.success(
-                      "Mencetak Struk...",
-                      "Dokumen struk dikirim ke mesin thermal printer lokal.",
-                    );
-                    setIsReceiptOpen(false);
-                  } catch (error) {
-                    console.error("Error printing:", error);
-                    toast.error(
-                      "Gagal Cetak",
-                      "Pastikan Print Agent lokal (localhost:9876) sudah berjalan.",
-                    );
-                  } finally {
-                    setIsPrinting(false);
-                  }
-                }}
-                disabled={isPrinting || isBluetoothPrinting}
-                className="h-10 px-4 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center gap-2"
-              >
-                {isPrinting ? (
-                  <div className="relative w-4 h-4">
-                    <div className="absolute inset-0 rounded-full border-2 border-foreground/20" />
-                    <div className="absolute inset-0 rounded-full border-2 border-foreground border-t-transparent animate-spin" />
-                  </div>
-                ) : (
-                  <LuPrinter size={16} />
-                )}
-                {isPrinting ? "Mencetak..." : "Print Agent (PC)"}
-              </Button>
-
-              {/* Opsi 2: Bluetooth Thermal Printer (Chrome Web Bluetooth) */}
-              <Button
-                onClick={async () => {
-                  if (!selectedInvoice) return;
-
-                  if (!isWebBluetoothSupported()) {
-                    toast.error(
-                      "Bluetooth Tidak Didukung",
-                      "Fitur Web Bluetooth butuh Google Chrome di Android/PC dan wajib via HTTPS / localhost.",
-                    );
-                    return;
-                  }
-
-                  setIsBluetoothPrinting(true);
-
-                  const effectiveReceiptDeadline = (
-                    selectedInvoice.deadline ||
-                    (spkResponse?.deadline
-                      ? formatDateTime(spkResponse.deadline)
-                      : "")
-                  )?.trim();
-                  const effectiveReceiptMemo = (
-                    selectedInvoice.notes ||
-                    spkResponse?.notes ||
-                    ""
-                  )?.trim();
-
-                  const rawData = generateInvoiceReceiptRawData(selectedInvoice, {
-                    cashierName: currentCashierName,
-                    deadline:
-                      effectiveReceiptDeadline && effectiveReceiptDeadline !== "-"
-                        ? effectiveReceiptDeadline
-                        : undefined,
-                    memo:
-                      effectiveReceiptMemo && effectiveReceiptMemo !== "-"
-                        ? effectiveReceiptMemo
-                        : undefined,
-                    tenderedAmount: effectiveTendered,
-                    changeAmount: effectiveChange,
-                  });
-
-                  try {
-                    const deviceName = await printViaWebBluetooth(rawData);
-                    toast.success(
-                      "Mencetak Berhasil",
-                      `Struk berhasil dikirim ke printer ${deviceName} via Bluetooth.`,
-                    );
-                    setIsReceiptOpen(false);
-                  } catch (error) {
-                    if (error instanceof Error) {
-                      if (
-                        error.name === "NotFoundError" ||
-                        error.message.toLowerCase().includes("user cancelled")
-                      ) {
-                        return;
+                      if (!response.ok) {
+                        throw new Error(
+                          "Gagal memproses struk melalui Print Agent lokal.",
+                        );
                       }
-                      console.error("Bluetooth print error:", error);
-                      toast.error("Gagal Cetak Bluetooth", error.message);
-                    } else {
-                      toast.error(
-                        "Gagal Cetak Bluetooth",
-                        "Terjadi kesalahan saat menghubungkan ke printer Bluetooth.",
+
+                      toast.success(
+                        "Mencetak Struk...",
+                        "Dokumen struk dikirim ke mesin thermal printer lokal.",
                       );
+                      setIsReceiptOpen(false);
+                    } catch (error) {
+                      console.error("Error printing:", error);
+                      toast.error(
+                        "Gagal Cetak",
+                        "Pastikan Print Agent lokal (localhost:9876) sudah berjalan.",
+                      );
+                    } finally {
+                      setIsPrinting(false);
                     }
-                  } finally {
-                    setIsBluetoothPrinting(false);
-                  }
-                }}
-                disabled={isPrinting || isBluetoothPrinting}
-                className="h-10 px-6 rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 flex items-center gap-2 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-              >
-                {isBluetoothPrinting ? (
-                  <div className="relative w-4 h-4">
-                    <div className="absolute inset-0 rounded-full border-2 border-primary-foreground/20" />
-                    <div className="absolute inset-0 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
-                  </div>
-                ) : (
-                  <LuBluetooth size={16} />
-                )}
-                {isBluetoothPrinting ? "Menghubungkan..." : "Cetak Bluetooth"}
-              </Button>
+                  }}
+                  disabled={isPrinting || isBluetoothPrinting}
+                  className="h-10 px-4 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-2 text-xs"
+                >
+                  {isPrinting ? (
+                    <div className="relative w-4 h-4">
+                      <div className="absolute inset-0 rounded-full border-2 border-foreground/20" />
+                      <div className="absolute inset-0 rounded-full border-2 border-foreground border-t-transparent animate-spin" />
+                    </div>
+                  ) : (
+                    <LuPrinter size={15} />
+                  )}
+                  {isPrinting ? "Mencetak..." : "Print Agent (PC)"}
+                </Button>
+
+                {/* Opsi 2: Bluetooth Thermal Printer (Chrome Web Bluetooth) */}
+                <Button
+                  onClick={async () => {
+                    if (!selectedInvoice) return;
+
+                    if (!isWebBluetoothSupported()) {
+                      toast.error(
+                        "Bluetooth Tidak Didukung",
+                        "Fitur Web Bluetooth butuh Google Chrome di Android/PC dan wajib via HTTPS / localhost.",
+                      );
+                      return;
+                    }
+
+                    setIsBluetoothPrinting(true);
+
+                    const effectiveReceiptDeadline = (
+                      selectedInvoice.deadline ||
+                      (spkResponse?.deadline
+                        ? formatDateTime(spkResponse.deadline)
+                        : "")
+                    )?.trim();
+                    const effectiveReceiptMemo = (
+                      selectedInvoice.notes ||
+                      spkResponse?.notes ||
+                      ""
+                    )?.trim();
+
+                    const rawData = generateInvoiceReceiptRawData(selectedInvoice, {
+                      cashierName: currentCashierName,
+                      deadline:
+                        effectiveReceiptDeadline && effectiveReceiptDeadline !== "-"
+                          ? effectiveReceiptDeadline
+                          : undefined,
+                      memo:
+                        effectiveReceiptMemo && effectiveReceiptMemo !== "-"
+                          ? effectiveReceiptMemo
+                          : undefined,
+                      tenderedAmount: effectiveTendered,
+                      changeAmount: effectiveChange,
+                    });
+
+                    try {
+                      const deviceName = await printViaWebBluetooth(rawData);
+                      toast.success(
+                        "Mencetak Berhasil",
+                        `Struk berhasil dikirim ke printer ${deviceName} via Bluetooth.`,
+                      );
+                      setIsReceiptOpen(false);
+                    } catch (error) {
+                      if (error instanceof Error) {
+                        if (
+                          error.name === "NotFoundError" ||
+                          error.message.toLowerCase().includes("user cancelled")
+                        ) {
+                          return;
+                        }
+                        console.error("Bluetooth print error:", error);
+                        toast.error("Gagal Cetak Bluetooth", error.message);
+                      } else {
+                        toast.error(
+                          "Gagal Cetak Bluetooth",
+                          "Terjadi kesalahan saat menghubungkan ke printer Bluetooth.",
+                        );
+                      }
+                    } finally {
+                      setIsBluetoothPrinting(false);
+                    }
+                  }}
+                  disabled={isPrinting || isBluetoothPrinting}
+                  className="h-10 px-4 rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20 flex items-center justify-center gap-2 text-xs transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
+                >
+                  {isBluetoothPrinting ? (
+                    <div className="relative w-4 h-4">
+                      <div className="absolute inset-0 rounded-full border-2 border-primary-foreground/20" />
+                      <div className="absolute inset-0 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+                    </div>
+                  ) : (
+                    <LuBluetooth size={15} />
+                  )}
+                  {isBluetoothPrinting ? "Menghubungkan..." : "Cetak Bluetooth"}
+                </Button>
+              </div>
             </div>
           </div>
           );
