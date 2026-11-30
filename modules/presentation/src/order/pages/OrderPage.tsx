@@ -1591,7 +1591,9 @@ const OrderPage = () => {
             </div>
             {/* Actions */}
             <div className="flex flex-col gap-2.5 border-t border-border/30 pt-3 mt-1 w-full shrink-0">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full">
+              <div
+                className={`grid grid-cols-1 ${isTemporaryReceipt ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2 w-full`}
+              >
                 <Button
                   variant="outline"
                   onClick={() => setIsReceiptOpen(false)}
@@ -1612,19 +1614,21 @@ const OrderPage = () => {
                   )}
                   Salin Gambar
                 </Button>
-                <Button
-                  variant="outline"
-                  className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full text-xs"
-                  onClick={() => handleShareWA(true)}
-                  disabled={isCapturingReceipt}
-                >
-                  {isCapturingReceipt ? (
-                    <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                  ) : (
-                    <LuShare2 size={13} />
-                  )}
-                  Bagikan ke WA
-                </Button>
+                {!isTemporaryReceipt && (
+                  <Button
+                    variant="outline"
+                    className="h-10 px-3 rounded-xl font-bold border-border/60 hover:bg-muted/50 flex items-center justify-center gap-1.5 w-full text-xs"
+                    onClick={() => handleShareWA(true)}
+                    disabled={isCapturingReceipt}
+                  >
+                    {isCapturingReceipt ? (
+                      <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                    ) : (
+                      <LuShare2 size={13} />
+                    )}
+                    Bagikan ke WA
+                  </Button>
+                )}
               </div>
               <Button
                 onClick={async () => {
