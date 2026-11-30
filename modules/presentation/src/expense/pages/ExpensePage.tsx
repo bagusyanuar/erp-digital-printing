@@ -12,6 +12,7 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import type { AppError } from "@core/shared/errors/domain.error";
 import { useExpenseDI } from "../hooks/useExpenseDI";
 import { expenseKeys } from "@infrastructure/expense/keys";
+import { cashFlowKeys } from "@infrastructure/cash-flow/keys/cash-flow.key";
 import { useExpenseCategoryDI } from "@presentation/expense-category/hooks/useExpenseCategoryDI";
 import { expenseCategoryKeys } from "@infrastructure/expense-category/keys";
 import { useDebounce } from "../../shared/hooks/useDebounce";
@@ -22,6 +23,7 @@ import { ExpenseBillTable } from "../components/ExpenseBillTable";
 import { ExpenseFormDialog } from "../components/ExpenseFormDialog";
 import { ExpensePaymentDialog } from "../components/ExpensePaymentDialog";
 import { ExpenseDetailDialog } from "../components/ExpenseDetailDialog";
+import { ExpenseCancelDialog } from "../components/ExpenseCancelDialog";
 import type { ExpenseBill } from "../types/expenseTypes";
 
 const ExpensePage = () => {
@@ -29,8 +31,12 @@ const ExpensePage = () => {
   const isSuperAdmin = isAdministrator(profile?.roles);
 
   const queryClient = useQueryClient();
-  const { getExpensesUseCase, getExpenseAnalyticsSummaryUseCase, payExpenseUseCase } =
-    useExpenseDI();
+  const {
+    getExpensesUseCase,
+    getExpenseAnalyticsSummaryUseCase,
+    payExpenseUseCase,
+    cancelExpenseUseCase,
+  } = useExpenseDI();
 
   // Filters & Pagination State
   const [page, setPage] = useState(1);
@@ -49,6 +55,7 @@ const ExpensePage = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [selectedBill, setSelectedBill] = useState<ExpenseBill | null>(null);
   const [isReadOnly, setIsReadOnly] = useState(false);
 
@@ -172,6 +179,21 @@ const ExpensePage = () => {
     setIsPaymentOpen(true);
   };
 
+  const cancelMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      cancelExpenseUseCase.execute(id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
+      toast.success("Berhasil", "Nota pengeluaran berhasil dibatalkan.");
+      setIsCancelOpen(false);
+      setSelectedBill(null);
+    },
+    onError: (error: AppError) => {
+      toast.error("Gagal", error.message || "Gagal membatalkan nota pengeluaran.");
+    },
+  });
+
   const handleCancelBill = (bill: ExpenseBill) => {
     if (!isSuperAdmin) {
       toast.error(
@@ -180,10 +202,12 @@ const ExpensePage = () => {
       );
       return;
     }
-    toast.info(
-      "Info",
-      `Fitur pembatalan untuk nota ${bill.billNumber} sedang disiapkan.`,
-    );
+    setSelectedBill(bill);
+    setIsCancelOpen(true);
+  };
+
+  const handleConfirmCancel = (billId: string, reason: string) => {
+    cancelMutation.mutate({ id: billId, reason });
   };
 
   const payMutation = useMutation({
@@ -356,6 +380,16 @@ const ExpensePage = () => {
         onClose={() => setIsPaymentOpen(false)}
         bill={selectedBill}
         onSavePayment={handleSavePayment}
+      />
+
+      {/* Expense Cancel Dialog */}
+      <ExpenseCancelDialog
+        key={isCancelOpen ? `cancel-${selectedBill?.id}` : "closed-cancel"}
+        isOpen={isCancelOpen}
+        onClose={() => setIsCancelOpen(false)}
+        bill={selectedBill}
+        isSubmitting={cancelMutation.isPending}
+        onConfirmCancel={handleConfirmCancel}
       />
     </div>
   );

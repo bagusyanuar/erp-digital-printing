@@ -43,6 +43,14 @@ export class PayExpense {
   }
 }
 
+export class CancelExpense {
+  constructor(private readonly expenseRepository: ExpenseRepository) {}
+
+  async execute(id: string, reason?: string): Promise<void> {
+    await this.expenseRepository.cancel(id, reason);
+  }
+}
+
 export class GetCategoryExpenses {
   constructor(private readonly expenseRepository: ExpenseRepository) {}
 

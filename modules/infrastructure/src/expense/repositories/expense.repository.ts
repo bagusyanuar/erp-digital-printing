@@ -96,6 +96,12 @@ export class ApiExpenseRepository implements ExpenseRepository {
     });
   }
 
+  async cancel(id: string, reason?: string): Promise<void> {
+    return safeApiCall(async () => {
+      await this.http.post(`/expenses/${id}/cancel`, reason ? { reason } : {});
+    });
+  }
+
   async getCategoryExpenses(
     params?: CategoryExpensesParams,
   ): Promise<PaginatedResponse<CategoryExpenseBreakdownModel>> {

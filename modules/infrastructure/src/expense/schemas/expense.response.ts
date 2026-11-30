@@ -42,7 +42,7 @@ export interface ExpenseResponse {
   vendor_name: string;
   amount: number;
   discount: number;
-  status: "PAID" | "PARTIAL" | "UNPAID" | "VOID";
+  status: "PAID" | "PARTIAL" | "UNPAID" | "VOID" | "CANCELLED";
   expense_date: string;
   description: string;
   cashier_id: string;

@@ -52,11 +52,13 @@ export function mapResponseToModel(response: ExpenseResponse): ExpenseModel {
   // Calculate paid amount from payments array
   const paidAmount = response.payments.reduce((sum, p) => sum + p.amount, 0);
 
-  // Map status: BE status "PARTIAL" maps to FE status "PARTIAL_PAID"
-  const paymentStatus: ExpenseModel["paymentStatus"] = 
+  // Map status: BE status "PARTIAL" -> "PARTIAL_PAID", "CANCELLED" -> "VOID"
+  const paymentStatus: ExpenseModel["paymentStatus"] =
     response.status === "PARTIAL"
       ? "PARTIAL_PAID"
-      : response.status;
+      : response.status === "CANCELLED"
+        ? "VOID"
+        : response.status;
 
   return {
     id: response.id,
