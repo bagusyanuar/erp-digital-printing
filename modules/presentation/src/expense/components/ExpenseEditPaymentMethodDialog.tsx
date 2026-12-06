@@ -4,7 +4,6 @@ import { Button } from "@erp-digital-printing/ui/Button";
 import {
   LuPencil,
   LuDollarSign,
-  LuQrCode,
   LuCreditCard,
 } from "@erp-digital-printing/ui/icons";
 import type { ExpenseBill, ExpensePaymentHistory } from "../types/expenseTypes";
@@ -20,7 +19,6 @@ interface ExpenseEditPaymentMethodDialogProps {
 
 const PAYMENT_METHOD_OPTIONS = [
   { id: "cash", label: "Cash / Tunai", icon: LuDollarSign },
-  { id: "qris", label: "QRIS", icon: LuQrCode },
   { id: "transfer", label: "Transfer Bank", icon: LuCreditCard },
 ] as const;
 
@@ -164,7 +162,7 @@ export const ExpenseEditPaymentMethodDialog: React.FC<
           <label className="text-xs font-semibold text-foreground block">
             Pilih Metode Pembayaran Baru
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {PAYMENT_METHOD_OPTIONS.map((method) => {
               const Icon = method.icon;
               const isSelected = newMethod.toLowerCase() === method.id;
