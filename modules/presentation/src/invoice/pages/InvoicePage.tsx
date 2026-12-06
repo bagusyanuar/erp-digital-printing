@@ -2340,12 +2340,6 @@ const InvoicePage = () => {
                   <span>Kasir:</span>
                   <span>{currentCashierName}</span>
                 </div>
-                {selectedInvoice.designerName && (
-                  <div className="flex justify-between">
-                    <span>Desainer:</span>
-                    <span>{selectedInvoice.designerName}</span>
-                  </div>
-                )}
                 {Boolean(
                   (
                     selectedInvoice.deadline ||
@@ -3302,12 +3296,6 @@ const InvoicePage = () => {
                   <span>Kasir:</span>
                   <span>{currentCashierName}</span>
                 </div>
-                {selectedInvoice.designerName && (
-                  <div className="flex justify-between">
-                    <span>Desainer:</span>
-                    <span>{selectedInvoice.designerName}</span>
-                  </div>
-                )}
               </div>
 
               {/* Items listing */}

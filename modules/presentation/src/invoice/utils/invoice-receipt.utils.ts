@@ -62,9 +62,6 @@ export const generateInvoiceReceiptRawData = (
   rawData += formatLine("Kasir", cashierName, charWidth);
   rawData += "------------------------------------------------\n\n";
   rawData += formatLine("Pelanggan", invoice.customerName.toUpperCase(), charWidth);
-  if (invoice.designerName) {
-    rawData += formatLine("Desainer", invoice.designerName.toUpperCase(), charWidth);
-  }
   const cleanDeadline = (deadline ?? invoice.deadline ?? "").trim();
   if (cleanDeadline && cleanDeadline !== "-") {
     rawData += formatLine("Deadline", cleanDeadline, charWidth);
