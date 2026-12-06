@@ -43,6 +43,14 @@ export class PayExpense {
   }
 }
 
+export class UpdateExpensePaymentMethod {
+  constructor(private readonly expenseRepository: ExpenseRepository) {}
+
+  async execute(expenseId: string, paymentId: string, paymentMethod: string): Promise<ExpenseModel> {
+    return await this.expenseRepository.updatePaymentMethod(expenseId, paymentId, paymentMethod);
+  }
+}
+
 export class CancelExpense {
   constructor(private readonly expenseRepository: ExpenseRepository) {}
 

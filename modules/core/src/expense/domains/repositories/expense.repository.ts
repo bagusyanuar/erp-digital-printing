@@ -65,6 +65,7 @@ export interface ExpenseRepository {
   getExpenseAnalyticsSummary(params: ExpenseAnalyticsSummaryParams): Promise<ExpenseAnalyticsSummaryModel>;
   getCategoryExpenses(params?: CategoryExpensesParams): Promise<PaginatedResponse<CategoryExpenseBreakdownModel>>;
   pay(id: string, input: PayExpenseInput): Promise<void>;
+  updatePaymentMethod(expenseId: string, paymentId: string, paymentMethod: string): Promise<ExpenseModel>;
   cancel(id: string, reason?: string): Promise<void>;
   exportExcel(params?: ExportExpenseParams): Promise<ExportExpenseResult>;
 }

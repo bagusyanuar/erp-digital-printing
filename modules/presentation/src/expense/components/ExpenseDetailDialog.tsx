@@ -22,19 +22,22 @@ import {
   LuCalendar,
   LuReceipt,
   LuCoins,
+  LuPencil,
 } from "@erp-digital-printing/ui/icons";
-import type { ExpenseBill } from "../types/expenseTypes";
+import type { ExpenseBill, ExpensePaymentHistory } from "../types/expenseTypes";
 
 interface ExpenseDetailDialogProps {
   isOpen: boolean;
   onClose: () => void;
   bill: ExpenseBill | null;
+  onEditPaymentMethod?: (bill: ExpenseBill, payment: ExpensePaymentHistory) => void;
 }
 
 export const ExpenseDetailDialog: React.FC<ExpenseDetailDialogProps> = ({
   isOpen,
   onClose,
   bill,
+  onEditPaymentMethod,
 }) => {
   if (!bill) return null;
 
@@ -320,8 +323,20 @@ export const ExpenseDetailDialog: React.FC<ExpenseDetailDialogProps> = ({
                             {p.paymentDate} • via {p.paymentAccount}
                           </span>
                         </div>
-                        <div className="h-6 px-2 rounded bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-[9px] font-bold flex items-center justify-center uppercase">
-                          Sukses
+                        <div className="flex items-center gap-1.5">
+                          {bill.paymentStatus !== "VOID" && onEditPaymentMethod && (
+                            <button
+                              type="button"
+                              onClick={() => onEditPaymentMethod(bill, p)}
+                              title="Ubah Metode Pembayaran"
+                              className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                            >
+                              <LuPencil size={12} />
+                            </button>
+                          )}
+                          <div className="h-6 px-2 rounded bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-[9px] font-bold flex items-center justify-center uppercase">
+                            Sukses
+                          </div>
                         </div>
                       </div>
                     ))

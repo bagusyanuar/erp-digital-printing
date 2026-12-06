@@ -24,7 +24,8 @@ import { ExpenseFormDialog } from "../components/ExpenseFormDialog";
 import { ExpensePaymentDialog } from "../components/ExpensePaymentDialog";
 import { ExpenseDetailDialog } from "../components/ExpenseDetailDialog";
 import { ExpenseCancelDialog } from "../components/ExpenseCancelDialog";
-import type { ExpenseBill } from "../types/expenseTypes";
+import { ExpenseEditPaymentMethodDialog } from "../components/ExpenseEditPaymentMethodDialog";
+import type { ExpenseBill, ExpensePaymentHistory } from "../types/expenseTypes";
 
 const ExpensePage = () => {
   const { data: profile } = useProfile();
@@ -35,6 +36,7 @@ const ExpensePage = () => {
     getExpensesUseCase,
     getExpenseAnalyticsSummaryUseCase,
     payExpenseUseCase,
+    updateExpensePaymentMethodUseCase,
     cancelExpenseUseCase,
   } = useExpenseDI();
 
@@ -56,7 +58,9 @@ const ExpensePage = () => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isEditPaymentMethodOpen, setIsEditPaymentMethodOpen] = useState(false);
   const [selectedBill, setSelectedBill] = useState<ExpenseBill | null>(null);
+  const [editingPayment, setEditingPayment] = useState<ExpensePaymentHistory | null>(null);
   const [isReadOnly, setIsReadOnly] = useState(false);
 
   const toLocalDateString = (d: Date): string => {
@@ -148,15 +152,24 @@ const ExpensePage = () => {
           productCategoryName: it.productCategoryName,
         };
       }),
-      payments: item.payments.map((p) => ({
-        id: p.id,
-        expenseBillId: item.id,
-        paymentDate:
-          (p.paymentDate ? p.paymentDate.split("T")[0] : null) ??
-          toLocalDateString(new Date()),
-        paymentAccount: p.paymentMethod === "cash" ? "Cash" : "Transfer",
-        amountPaid: p.amount,
-      })),
+      payments: item.payments.map((p) => {
+        const normalizedMethod = p.paymentMethod.toLowerCase();
+        return {
+          id: p.id,
+          expenseBillId: item.id,
+          paymentDate:
+            (p.paymentDate ? p.paymentDate.split("T")[0] : null) ??
+            toLocalDateString(new Date()),
+          paymentAccount:
+            normalizedMethod === "cash"
+              ? "Cash"
+              : normalizedMethod === "qris"
+                ? "QRIS"
+                : "Transfer",
+          paymentMethod: normalizedMethod,
+          amountPaid: p.amount,
+        };
+      }),
     }));
   }, [response, categoryMap]);
 
@@ -177,6 +190,91 @@ const ExpensePage = () => {
   const handleOpenPay = (bill: ExpenseBill) => {
     setSelectedBill(bill);
     setIsPaymentOpen(true);
+  };
+
+  const handleOpenEditPaymentMethod = (
+    bill: ExpenseBill,
+    payment: ExpensePaymentHistory,
+  ) => {
+    if (!isSuperAdmin) {
+      toast.error(
+        "Akses Ditolak",
+        "Hanya administrator yang memiliki hak akses untuk mengubah metode pembayaran pengeluaran.",
+      );
+      return;
+    }
+    setSelectedBill(bill);
+    setEditingPayment(payment);
+    setIsEditPaymentMethodOpen(true);
+  };
+
+  const updatePaymentMethodMutation = useMutation({
+    mutationFn: ({
+      expenseId,
+      paymentId,
+      paymentMethod,
+    }: {
+      expenseId: string;
+      paymentId: string;
+      paymentMethod: string;
+    }) =>
+      updateExpensePaymentMethodUseCase.execute(
+        expenseId,
+        paymentId,
+        paymentMethod,
+      ),
+    onSuccess: (updatedExpense) => {
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
+      setSelectedBill((prev) => {
+        if (!prev || prev.id !== updatedExpense.id) return prev;
+        return {
+          ...prev,
+          payments: updatedExpense.payments.map((p) => {
+            const normalizedMethod = p.paymentMethod.toLowerCase();
+            return {
+              id: p.id,
+              expenseBillId: updatedExpense.id,
+              paymentDate:
+                (p.paymentDate ? p.paymentDate.split("T")[0] : null) ??
+                toLocalDateString(new Date()),
+              paymentAccount:
+                normalizedMethod === "cash"
+                  ? "Cash"
+                  : normalizedMethod === "qris"
+                    ? "QRIS"
+                    : "Transfer",
+              paymentMethod: normalizedMethod,
+              amountPaid: p.amount,
+            };
+          }),
+        };
+      });
+      toast.success(
+        "Berhasil",
+        "Metode pembayaran pengeluaran berhasil diperbarui.",
+      );
+      setIsEditPaymentMethodOpen(false);
+      setEditingPayment(null);
+    },
+    onError: (error: AppError) => {
+      toast.error(
+        "Gagal",
+        error.message || "Gagal mengubah metode pembayaran pengeluaran.",
+      );
+    },
+  });
+
+  const handleConfirmUpdatePaymentMethod = (
+    expenseId: string,
+    paymentId: string,
+    newPaymentMethod: string,
+  ) => {
+    updatePaymentMethodMutation.mutate({
+      expenseId,
+      paymentId,
+      paymentMethod: newPaymentMethod,
+    });
   };
 
   const cancelMutation = useMutation({
@@ -344,6 +442,7 @@ const ExpensePage = () => {
             onPageSizeChange={setPageSize}
             onDetail={handleOpenDetail}
             onPay={handleOpenPay}
+            onEditPaymentMethod={isSuperAdmin ? handleOpenEditPaymentMethod : undefined}
             onCancel={handleCancelBill}
             canCancel={isSuperAdmin}
           />
@@ -371,6 +470,25 @@ const ExpensePage = () => {
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         bill={selectedBill}
+        onEditPaymentMethod={isSuperAdmin ? handleOpenEditPaymentMethod : undefined}
+      />
+
+      {/* Expense Edit Payment Method Dialog */}
+      <ExpenseEditPaymentMethodDialog
+        key={
+          isEditPaymentMethodOpen
+            ? `edit-method-${selectedBill?.id}-${editingPayment?.id}`
+            : "closed-edit-method"
+        }
+        isOpen={isEditPaymentMethodOpen}
+        onClose={() => {
+          setIsEditPaymentMethodOpen(false);
+          setEditingPayment(null);
+        }}
+        bill={selectedBill}
+        initialPayment={editingPayment}
+        isSubmitting={updatePaymentMethodMutation.isPending}
+        onConfirm={handleConfirmUpdatePaymentMethod}
       />
 
       {/* Expense Payment Dialog */}

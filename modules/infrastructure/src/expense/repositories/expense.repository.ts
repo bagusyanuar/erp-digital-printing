@@ -96,6 +96,23 @@ export class ApiExpenseRepository implements ExpenseRepository {
     });
   }
 
+  async updatePaymentMethod(
+    expenseId: string,
+    paymentId: string,
+    paymentMethod: string,
+  ): Promise<ExpenseModel> {
+    return safeApiCall(async () => {
+      const response = await this.http.patch<ApiResponse<ExpenseResponse>>(
+        `/expenses/${expenseId}/payments/${paymentId}`,
+        { payment_method: paymentMethod },
+      );
+      if (!response.data) {
+        throw new Error("Gagal mengubah metode pembayaran pengeluaran.");
+      }
+      return mapResponseToModel(response.data);
+    });
+  }
+
   async cancel(id: string, reason?: string): Promise<void> {
     return safeApiCall(async () => {
       await this.http.post(`/expenses/${id}/cancel`, reason ? { reason } : {});

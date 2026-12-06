@@ -22,10 +22,11 @@ import {
   LuReceipt,
   LuInfo,
   LuExternalLink,
+  LuPencil,
 } from "@erp-digital-printing/ui/icons";
 import { useProfile } from "../../user/hooks/useProfile";
 import { isAdministrator } from "../../shared/utils/role.utils";
-import type { ExpenseBill } from "../types/expenseTypes";
+import type { ExpenseBill, ExpensePaymentHistory } from "../types/expenseTypes";
 
 interface ExpenseBillTableProps {
   bills: ExpenseBill[];
@@ -37,6 +38,7 @@ interface ExpenseBillTableProps {
   onPageSizeChange: (size: number) => void;
   onDetail: (bill: ExpenseBill) => void;
   onPay: (bill: ExpenseBill) => void;
+  onEditPaymentMethod?: (bill: ExpenseBill, payment: ExpensePaymentHistory) => void;
   onCancel: (bill: ExpenseBill) => void;
   canCancel?: boolean;
 }
@@ -51,6 +53,7 @@ export const ExpenseBillTable: React.FC<ExpenseBillTableProps> = ({
   onPageSizeChange,
   onDetail,
   onPay,
+  onEditPaymentMethod,
   onCancel,
   canCancel,
 }) => {
@@ -297,6 +300,20 @@ export const ExpenseBillTable: React.FC<ExpenseBillTableProps> = ({
                               <DropdownItem onClick={() => onPay(bill)}>
                                 <LuReceipt size={14} className="text-primary" />
                                 Bayar Cicilan
+                              </DropdownItem>
+                            )}
+
+                            {!isVoid && bill.payments.length > 0 && onEditPaymentMethod && (
+                              <DropdownItem
+                                onClick={() => {
+                                  const firstPayment = bill.payments[0];
+                                  if (firstPayment) {
+                                    onEditPaymentMethod(bill, firstPayment);
+                                  }
+                                }}
+                              >
+                                <LuPencil size={14} className="text-muted-foreground" />
+                                Ubah Metode Bayar
                               </DropdownItem>
                             )}
 

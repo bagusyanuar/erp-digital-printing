@@ -13,6 +13,7 @@ export interface ExpensePaymentHistory {
   expenseBillId: string;
   paymentDate: string;
   paymentAccount: string;
+  paymentMethod?: string;
   amountPaid: number;
   proofOfPayment?: string;
 }
