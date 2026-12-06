@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from "react";
 import { type RouteObject } from "react-router-dom";
+import { RoleGuard } from "@presentation/shared/guards/RoleGuard";
 
 const lazyReportSellingPage = lazy(
   () => import("@presentation/report-selling/pages/ReportSellingPage"),
@@ -57,6 +58,7 @@ export const reportRoutes: RouteObject[] = [
   {
     path: "/report/profit-loss",
     handle: { title: "Laporan Laba Rugi" },
+    element: <RoleGuard allowedRoles={["administrator"]} />,
     children: [
       {
         index: true,

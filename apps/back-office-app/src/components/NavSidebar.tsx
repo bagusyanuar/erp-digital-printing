@@ -70,6 +70,7 @@ export const NavSidebar = () => {
   const canAccessMasterOther = isAdministrator(roles);
   const canAccessProduct = isAdministrator(roles) || isAdmin(roles);
   const canAccessLaporan = isAdministrator(roles) || isAdmin(roles);
+  const canAccessProfitLoss = isAdministrator(roles);
   const { changeUserPasswordUseCase } = useUserDI();
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [password, setPassword] = useState("");
@@ -441,18 +442,20 @@ export const NavSidebar = () => {
                 </SidebarItem>
               )}
             </NavLink>
-            <NavLink to="/report/profit-loss" className="contents">
-              {({ isActive }) => (
-                <SidebarItem
-                  asChild
-                  icon={<LuScale />}
-                  label="Laporan Laba Rugi"
-                  active={isActive}
-                >
-                  <button />
-                </SidebarItem>
-              )}
-            </NavLink>
+            {canAccessProfitLoss && (
+              <NavLink to="/report/profit-loss" className="contents">
+                {({ isActive }) => (
+                  <SidebarItem
+                    asChild
+                    icon={<LuScale />}
+                    label="Laporan Laba Rugi"
+                    active={isActive}
+                  >
+                    <button />
+                  </SidebarItem>
+                )}
+              </NavLink>
+            )}
           </SidebarGroup>
         )}
       </SidebarContent>
