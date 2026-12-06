@@ -67,12 +67,14 @@ export const ReceivablePaymentDialog: React.FC<ReceivablePaymentDialogProps> = (
     (splitAmounts.transfer || 0) +
     (splitAmounts.qris || 0);
 
-  const remainingOutstanding = Math.max(0, outstandingAmount - totalSplitInput);
-  const singleRemaining = Math.max(0, outstandingAmount - (payAmount || 0));
+  const rawRemainingOutstanding = Math.max(0, outstandingAmount - totalSplitInput);
+  const remainingOutstanding = rawRemainingOutstanding <= 0.01 ? 0 : rawRemainingOutstanding;
+  const rawSingleRemaining = Math.max(0, outstandingAmount - (payAmount || 0));
+  const singleRemaining = rawSingleRemaining <= 0.01 ? 0 : rawSingleRemaining;
 
   const isInvalid = isSplitPayment
-    ? totalSplitInput <= 0 || totalSplitInput > outstandingAmount
-    : payAmount <= 0 || payAmount > outstandingAmount;
+    ? totalSplitInput <= 0 || totalSplitInput - outstandingAmount > 0.01
+    : payAmount <= 0 || payAmount - outstandingAmount > 0.01;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,7 +204,8 @@ export const ReceivablePaymentDialog: React.FC<ReceivablePaymentDialogProps> = (
                   </span>
                   <input
                     type="number"
-                    min="1"
+                    min="0.01"
+                    step="any"
                     max={outstandingAmount}
                     value={payAmount || ""}
                     onChange={(e) => {
@@ -312,6 +315,7 @@ export const ReceivablePaymentDialog: React.FC<ReceivablePaymentDialogProps> = (
                     <input
                       type="number"
                       min="0"
+                      step="any"
                       value={splitAmounts.cash || ""}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
@@ -353,6 +357,7 @@ export const ReceivablePaymentDialog: React.FC<ReceivablePaymentDialogProps> = (
                     <input
                       type="number"
                       min="0"
+                      step="any"
                       value={splitAmounts.transfer || ""}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
@@ -394,6 +399,7 @@ export const ReceivablePaymentDialog: React.FC<ReceivablePaymentDialogProps> = (
                     <input
                       type="number"
                       min="0"
+                      step="any"
                       value={splitAmounts.qris || ""}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;

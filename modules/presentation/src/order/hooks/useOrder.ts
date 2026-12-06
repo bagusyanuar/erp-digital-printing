@@ -247,7 +247,7 @@ export const useOrder = () => {
   }, [activeOrder]);
 
   const grandTotal = useMemo(() => {
-    return subtotal;
+    return Math.round(subtotal);
   }, [subtotal]);
 
   const totalPaid = useMemo(() => {
