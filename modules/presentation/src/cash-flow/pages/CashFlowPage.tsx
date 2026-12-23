@@ -8,7 +8,10 @@ import { useExpenseDI } from "../../expense/hooks/useExpenseDI";
 import { useExpenseCategoryDI } from "../../expense-category/hooks/useExpenseCategoryDI";
 import DetailReportSelling from "../../report-selling/components/DetailReportSelling";
 import { ExpenseDetailDialog } from "../../expense/components/ExpenseDetailDialog";
-import type { ExpenseBill } from "../../expense/types/expenseTypes";
+import {
+  mapExpenseToBill,
+  type ExpenseCategoryLookup,
+} from "../../expense/utils/expenseBill.utils";
 import type { OrderModel } from "@core/order/domains/models/order.model";
 import type { ExpenseModel } from "@core/expense/domains/models/expense.model";
 import type { CashFlowTransactionModel } from "@core/cash-flow/domains/models/cash-flow.model";
@@ -70,38 +73,6 @@ const formatDate = (date: Date): string => {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
-
-const mapExpenseToBill = (
-  item: ExpenseModel,
-  categoryMap: Map<string, string>,
-): ExpenseBill => ({
-  id: item.id,
-  billNumber: item.invoiceNumber,
-  date: item.createdAt ? item.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10),
-  createdAt: item.createdAt,
-  supplierName: item.vendorName,
-  discount: item.discount,
-  ...(item.supplierId ? { supplierId: item.supplierId } : {}),
-  totalAmount: item.totalAmount,
-  paidAmount: item.paidAmount,
-  paymentStatus: item.paymentStatus,
-  description: item.description,
-  items: (item.items || []).map((it) => ({
-    id: it.id,
-    description: it.description,
-    amount: it.amount,
-    categoryId: it.expenseCategoryId,
-    categoryName: categoryMap.get(it.expenseCategoryId) || "Biaya Operasional",
-    expenseType: "OPERATIONAL",
-  })),
-  payments: (item.payments || []).map((p) => ({
-    id: p.id,
-    expenseBillId: item.id,
-    paymentDate: p.paymentDate ? p.paymentDate.slice(0, 10) : new Date().toISOString().slice(0, 10),
-    paymentAccount: p.paymentMethod === "cash" ? "Cash" : "Transfer",
-    amountPaid: p.amount,
-  })),
-});
 
 const CashFlowPage = () => {
   const queryClient = useQueryClient();
@@ -169,8 +140,18 @@ const CashFlowPage = () => {
     staleTime: 30_000,
   });
 
+  // Cash flow descriptions carry the unique expense number, e.g.
+  // "Cicilan Pengeluaran EXP/20261130/0028 - Inv BILL-7000 (transfer)".
+  // Invoice numbers are not unique, so they are only a fallback search key.
+  const expenseNumberFromTx = useMemo(() => {
+    if (!selectedTx || !isExpenseTx) return "";
+    const match = selectedTx.description?.match(/EXP\/\d{8}\/\d+/i);
+    return match ? match[0].toUpperCase() : "";
+  }, [selectedTx, isExpenseTx]);
+
   const expenseSearchKey = useMemo(() => {
     if (!selectedTx || !isExpenseTx) return "";
+    if (expenseNumberFromTx) return expenseNumberFromTx;
     if (selectedTx.invoiceNumber && selectedTx.invoiceNumber.trim() !== "") {
       return selectedTx.invoiceNumber.trim();
     }
@@ -181,7 +162,7 @@ const CashFlowPage = () => {
       return match[1].trim();
     }
     return "";
-  }, [selectedTx, isExpenseTx]);
+  }, [selectedTx, isExpenseTx, expenseNumberFromTx]);
 
   const { data: categoriesData } = useQuery({
     queryKey: ["expense-categories-lookup"],
@@ -190,42 +171,60 @@ const CashFlowPage = () => {
   });
 
   const categoryMap = useMemo(() => {
-    const map = new Map<string, string>();
+    const map: ExpenseCategoryLookup = new Map();
     categoriesData?.data?.forEach((cat) => {
-      map.set(cat.id, cat.name);
+      map.set(cat.id, { name: cat.name, group: cat.group });
     });
     return map;
   }, [categoriesData]);
 
-  const { data: expenseDetail = null, isLoading: isLoadingExpense } = useQuery<
-    ExpenseBill | null,
+  const { data: expenseRaw = null, isLoading: isLoadingExpense } = useQuery<
+    ExpenseModel | null,
     AppError
   >({
     queryKey: ["cashflow-expense-detail", selectedTx?.id, expenseSearchKey],
-    queryFn: async (): Promise<ExpenseBill | null> => {
+    queryFn: async (): Promise<ExpenseModel | null> => {
       if (!expenseSearchKey) return null;
       const res = await getExpensesUseCase.execute({
         page: 1,
-        limit: 5,
+        limit: 20,
         search: expenseSearchKey,
       });
-      if (!res.data || res.data.length === 0) return null;
-      const exact = res.data.find(
-        (e) =>
-          (expenseSearchKey &&
-            e.invoiceNumber?.toLowerCase() ===
-              expenseSearchKey.toLowerCase()) ||
-          (selectedTx?.invoiceNumber &&
-            e.invoiceNumber?.toLowerCase() ===
-              selectedTx.invoiceNumber.toLowerCase()),
+      const candidates = res.data ?? [];
+      if (candidates.length === 0) return null;
+
+      // 1. Exact link: the cash flow row references the payment (or expense) id.
+      const refId = selectedTx?.referenceId;
+      if (refId) {
+        const byRef = candidates.find(
+          (e) => e.id === refId || (e.payments || []).some((p) => p.id === refId),
+        );
+        if (byRef) return byRef;
+      }
+
+      // 2. Unique expense number parsed from the description.
+      if (expenseNumberFromTx) {
+        const byNumber = candidates.find(
+          (e) => e.expenseNumber?.toUpperCase() === expenseNumberFromTx,
+        );
+        if (byNumber) return byNumber;
+      }
+
+      // 3. Invoice number, only when it identifies a single expense.
+      const invoice = (selectedTx?.invoiceNumber || expenseSearchKey).toLowerCase();
+      const byInvoice = candidates.filter(
+        (e) => e.invoiceNumber?.toLowerCase() === invoice,
       );
-      const item = exact || res.data[0];
-      if (!item) return null;
-      return mapExpenseToBill(item, categoryMap);
+      return byInvoice.length === 1 ? (byInvoice[0] ?? null) : null;
     },
     enabled: !!selectedTx && isExpenseTx && !!expenseSearchKey,
     staleTime: 30_000,
   });
+
+  const expenseDetail = useMemo(
+    () => (expenseRaw ? mapExpenseToBill(expenseRaw, categoryMap) : null),
+    [expenseRaw, categoryMap],
+  );
 
   const isLoadingDetail =
     (isOrderTx && isLoadingOrder) || (isExpenseTx && isLoadingExpense);
