@@ -80,12 +80,7 @@ jobs:
           username: ${{ secrets.PROD_SERVER_USER }}
           key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
           port: ${{ secrets.PROD_SERVER_PORT || 22 }}
-          script: |
-            echo "Deploying to Production Server..."
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            cd ${{ secrets.PROD_APP_PATH || '/home/made-vps/made-deployment' }}
-            docker compose pull frontend
-            docker compose up -d frontend
-            docker image prune -f
-            echo "Production deployment completed successfully!"
-
+          # Key deploy di VPS dibatasi `command="/root/made-deployment/ci-deploy-frontend.sh"`
+          # (lihat repo made-deployment). Perintah di bawah diabaikan server; yang jalan
+          # selalu script itu: pull + recreate container frontend di shared-nginx.
+          script: /root/made-deployment/ci-deploy-frontend.sh
