@@ -12,7 +12,7 @@ export interface CreateExpensePaymentRequest {
 }
 
 export interface CreateExpenseRequest {
-  invoice_number: string;
+  invoice_number?: string;
   supplier_id: string | null;
   vendor_name: string;
   description: string;

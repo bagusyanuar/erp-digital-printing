@@ -106,9 +106,14 @@ export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
   const [date, setDate] = useState(
     () => bill ? bill.date : (draftMetadata.date || toLocalDateString(new Date())) || "",
   );
-  const [billNumber, setBillNumber] = useState(() =>
-    bill ? bill.billNumber : (draftMetadata.billNumber || `BILL-${Math.floor(1000 + Math.random() * 9000)}`),
-  );
+  // No. faktur = nomor nota dari supplier, opsional. Tidak lagi diisi angka acak
+  // (BILL-xxxx) karena sering bentrok; nota tanpa faktur memakai nomor EXP/... dari backend.
+  // Draft lama di localStorage yang masih berisi angka acak itu ikut dikosongkan.
+  const [billNumber, setBillNumber] = useState(() => {
+    if (bill) return bill.billNumber;
+    const draft = draftMetadata.billNumber ?? "";
+    return /^BILL-\d{4}$/.test(draft) ? "" : draft;
+  });
   const [isManualSupplier, setIsManualSupplier] = useState(() => {
     if (bill) return !bill.supplierId;
     return draftMetadata.isManualSupplier ?? false;
@@ -480,7 +485,7 @@ export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
     } else {
       // Mapping to CreateExpenseInput
       const payload: CreateExpenseInput = {
-        invoiceNumber: billNumber,
+        invoiceNumber: billNumber.trim(),
         supplierId: isManualSupplier ? null : (supplierId || null),
         vendorName: finalSupplierName,
         description: description.trim(),
@@ -703,15 +708,14 @@ export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-[11px] font-bold text-muted-foreground uppercase">
-                      No. Nota / Faktur
+                      No. Faktur Supplier (opsional)
                     </Label>
                     <TextField
                       disabled={readOnly}
-                      placeholder="Contoh: INV/2026/06/001"
+                      placeholder="Isi sesuai nota supplier, kosongkan jika tidak ada"
                       className="h-9 border-border/40 focus:bg-background transition-all font-semibold text-xs"
                       value={billNumber}
                       onChange={(e) => setBillNumber(e.target.value)}
-                      required
                     />
                   </div>
                   <div className="space-y-1">
