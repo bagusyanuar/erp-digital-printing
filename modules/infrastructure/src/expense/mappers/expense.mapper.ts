@@ -23,7 +23,8 @@ export function mapParamsToQuery(params: ExpenseQueryParams): ExpenseQuery {
 
 export function mapCreateInputToRequest(input: CreateExpenseInput): CreateExpenseRequest {
   return {
-    invoice_number: input.invoiceNumber,
+    // Kosong -> tidak dikirim, backend menyimpan NULL (bukan string kosong).
+    invoice_number: input.invoiceNumber?.trim() || undefined,
     supplier_id: input.supplierId,
     vendor_name: input.vendorName,
     description: input.description,
