@@ -26,6 +26,7 @@ import { ExpenseDetailDialog } from "../components/ExpenseDetailDialog";
 import { ExpenseCancelDialog } from "../components/ExpenseCancelDialog";
 import { ExpenseEditPaymentMethodDialog } from "../components/ExpenseEditPaymentMethodDialog";
 import type { ExpenseBill, ExpensePaymentHistory } from "../types/expenseTypes";
+import { mapExpenseToBill, type ExpenseCategoryLookup } from "../utils/expenseBill.utils";
 
 const ExpensePage = () => {
   const { data: profile } = useProfile();
@@ -114,7 +115,7 @@ const ExpensePage = () => {
   });
 
   const categoryMap = useMemo(() => {
-    const map = new Map<string, { name: string; group: "PRODUCTION" | "OPERATIONAL" }>();
+    const map: ExpenseCategoryLookup = new Map();
     if (categoriesData?.data) {
       for (const cat of categoriesData.data) {
         map.set(cat.id, { name: cat.name, group: cat.group });
@@ -125,52 +126,7 @@ const ExpensePage = () => {
 
   const bills = useMemo((): ExpenseBill[] => {
     if (!response?.data) return [];
-    return response.data.map((item) => ({
-      id: item.id,
-      billNumber: item.invoiceNumber,
-      expenseNumber: item.expenseNumber,
-      date:
-        (item.createdAt ? item.createdAt.split("T")[0] : null) ??
-        toLocalDateString(new Date()),
-      createdAt: item.createdAt,
-      supplierName: item.vendorName,
-      discount: item.discount,
-      ...(item.supplierId ? { supplierId: item.supplierId } : {}),
-      totalAmount: item.totalAmount,
-      paidAmount: item.paidAmount,
-      paymentStatus: item.paymentStatus,
-      description: item.description,
-      items: item.items.map((it) => {
-        const catInfo = categoryMap.get(it.expenseCategoryId);
-        return {
-          id: it.id,
-          description: it.description,
-          amount: it.amount,
-          categoryId: it.expenseCategoryId,
-          categoryName: it.categoryName || catInfo?.name || "Kategori",
-          expenseType: it.categoryGroup || catInfo?.group || "OPERATIONAL",
-          productCategoryName: it.productCategoryName,
-        };
-      }),
-      payments: item.payments.map((p) => {
-        const normalizedMethod = p.paymentMethod.toLowerCase();
-        return {
-          id: p.id,
-          expenseBillId: item.id,
-          paymentDate:
-            (p.paymentDate ? p.paymentDate.split("T")[0] : null) ??
-            toLocalDateString(new Date()),
-          paymentAccount:
-            normalizedMethod === "cash"
-              ? "Cash"
-              : normalizedMethod === "qris"
-                ? "QRIS"
-                : "Transfer",
-          paymentMethod: normalizedMethod,
-          amountPaid: p.amount,
-        };
-      }),
-    }));
+    return response.data.map((item) => mapExpenseToBill(item, categoryMap));
   }, [response, categoryMap]);
 
   const totalEntries = response?.total ?? 0;
