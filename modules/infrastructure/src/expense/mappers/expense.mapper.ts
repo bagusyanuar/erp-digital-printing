@@ -25,6 +25,7 @@ export function mapCreateInputToRequest(input: CreateExpenseInput): CreateExpens
   return {
     // Kosong -> tidak dikirim, backend menyimpan NULL (bukan string kosong).
     invoice_number: input.invoiceNumber?.trim() || undefined,
+    expense_date: input.expenseDate,
     supplier_id: input.supplierId,
     vendor_name: input.vendorName,
     description: input.description,

@@ -68,6 +68,15 @@ const toLocalDateString = (d: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
+// Tanggal nota (YYYY-MM-DD, zona waktu browser) -> timestamp ISO untuk expense_date.
+// Nota hari ini memakai jam sekarang; nota tanggal lampau memakai jam 12:00 waktu lokal,
+// supaya tidak bergeser ke hari lain saat dikonversi ke UTC.
+const toExpenseDateISO = (date: string): string => {
+  const now = new Date();
+  if (date === toLocalDateString(now)) return now.toISOString();
+  return new Date(`${date}T12:00:00`).toISOString();
+};
+
 export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
   isOpen,
   onClose,
@@ -103,8 +112,11 @@ export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
   }, [bill]);
 
   // Main form states (Right panel metadata)
+  // Tanggal nota sekarang dikirim ke backend dan menentukan bulan laporan, jadi untuk nota
+  // baru selalu mulai dari hari ini (tanggal draft lama di localStorage tidak dipakai lagi,
+  // supaya nota hari ini tidak diam-diam tercatat di tanggal draft kemarin).
   const [date, setDate] = useState(
-    () => bill ? bill.date : (draftMetadata.date || toLocalDateString(new Date())) || "",
+    () => bill ? bill.date : toLocalDateString(new Date()),
   );
   // No. faktur = nomor nota dari supplier, opsional. Tidak lagi diisi angka acak
   // (BILL-xxxx) karena sering bentrok; nota tanpa faktur memakai nomor EXP/... dari backend.
@@ -380,6 +392,17 @@ export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
       return;
     }
 
+    if (!bill) {
+      if (!date) {
+        toast.error("Validasi Gagal", "Tanggal nota wajib diisi.");
+        return;
+      }
+      if (date > toLocalDateString(new Date())) {
+        toast.error("Validasi Gagal", "Tanggal nota tidak boleh lebih dari hari ini.");
+        return;
+      }
+    }
+
     const finalSupplierName = isManualSupplier
       ? (supplierName.trim() || "-")
       : suppliers.find((s) => s.id === supplierId)?.name ||
@@ -486,6 +509,7 @@ export const ExpenseFormDialog: React.FC<ExpenseFormDialogProps> = ({
       // Mapping to CreateExpenseInput
       const payload: CreateExpenseInput = {
         invoiceNumber: billNumber.trim(),
+        expenseDate: toExpenseDateISO(date),
         supplierId: isManualSupplier ? null : (supplierId || null),
         vendorName: finalSupplierName,
         description: description.trim(),

@@ -13,6 +13,7 @@ export interface CreateExpensePaymentRequest {
 
 export interface CreateExpenseRequest {
   invoice_number?: string;
+  expense_date?: string;
   supplier_id: string | null;
   vendor_name: string;
   description: string;

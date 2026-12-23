@@ -13,6 +13,8 @@ export interface CreateExpensePaymentInput {
 
 export interface CreateExpenseInput {
   invoiceNumber: string;
+  /** ISO timestamp tanggal nota; kosong = backend memakai waktu simpan. */
+  expenseDate?: string;
   supplierId: string | null;
   vendorName: string;
   description: string;
