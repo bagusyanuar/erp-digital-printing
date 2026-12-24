@@ -61,6 +61,7 @@ export interface ExportExpenseResult {
 export interface ExpenseRepository {
   create(input: CreateExpenseInput): Promise<ExpenseModel>;
   getExpenses(params: ExpenseQueryParams): Promise<PaginatedResponse<ExpenseModel>>;
+  getExpenseById(id: string): Promise<ExpenseModel>;
   getExpenseReportWidgets(params: ExpenseReportWidgetsParams): Promise<ExpenseReportWidgetsModel>;
   getExpenseAnalyticsSummary(params: ExpenseAnalyticsSummaryParams): Promise<ExpenseAnalyticsSummaryModel>;
   getCategoryExpenses(params?: CategoryExpensesParams): Promise<PaginatedResponse<CategoryExpenseBreakdownModel>>;

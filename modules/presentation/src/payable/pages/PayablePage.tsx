@@ -23,6 +23,7 @@ import { PayableSummaryWidgets } from "../components/PayableSummaryWidgets";
 import { VendorPayableTable } from "../components/VendorPayableTable";
 import { SettledPayableTable } from "../components/SettledPayableTable";
 import { VendorExpensesDetailDialog } from "../components/VendorExpensesDetailDialog";
+import { PayableExpenseItemsDialog } from "../components/PayableExpenseItemsDialog";
 import { PayablePaymentDialog } from "../components/PayablePaymentDialog";
 import { SettledExpenseDetailDialog } from "../components/SettledExpenseDetailDialog";
 import type {
@@ -66,6 +67,9 @@ const PayablePage: React.FC = () => {
   // Active Tab Dialog states
   const [selectedVendor, setSelectedVendor] = useState<VendorPayableModel | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
+
+  const [selectedExpenseForItems, setSelectedExpenseForItems] = useState<PayableExpenseItemModel | null>(null);
+  const [isItemsDetailOpen, setIsItemsDetailOpen] = useState<boolean>(false);
 
   const [payingVendor, setPayingVendor] = useState<VendorPayableModel | null>(null);
   const [payingExpense, setPayingExpense] = useState<PayableExpenseItemModel | null>(null);
@@ -123,12 +127,30 @@ const PayablePage: React.FC = () => {
     setIsPaymentOpen(true);
   };
 
+  const handleOpenExpenseItems = (
+    vendor: VendorPayableModel,
+    expense: PayableExpenseItemModel,
+  ) => {
+    setSelectedVendor(vendor);
+    setSelectedExpenseForItems(expense);
+    setIsItemsDetailOpen(true);
+  };
+
   const handleSavePayment = (input: PayVendorExpenseInput) => {
     payMutation.mutate(input, {
       onSuccess: (result) => {
         setIsPaymentOpen(false);
         setPayingVendor(null);
         setPayingExpense(null);
+
+        // Refresh selected expense for items dialog if still open
+        setSelectedExpenseForItems((prev) => {
+          if (!prev || prev.id !== result.expense.id) return prev;
+          return {
+            ...prev,
+            ...result.expense,
+          };
+        });
 
         // Refresh selected vendor if still open in detail dialog
         if (selectedVendor) {
@@ -377,6 +399,15 @@ const PayablePage: React.FC = () => {
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         vendor={selectedVendor}
+        onPayExpense={handleOpenPayExpense}
+        onSelectExpense={handleOpenExpenseItems}
+      />
+
+      <PayableExpenseItemsDialog
+        isOpen={isItemsDetailOpen}
+        onClose={() => setIsItemsDetailOpen(false)}
+        vendor={selectedVendor}
+        expense={selectedExpenseForItems}
         onPayExpense={handleOpenPayExpense}
       />
 

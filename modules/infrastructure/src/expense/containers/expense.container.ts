@@ -1,5 +1,5 @@
 import { type HttpClient } from "@erp-digital-printing/http";
-import { CreateExpense, GetExpenses, GetExpenseReportWidgets, GetExpenseAnalyticsSummary, PayExpense, UpdateExpensePaymentMethod, CancelExpense, GetCategoryExpenses, ExportExpenseReport } from "@core/expense/applications/usecases/expense.usecase";
+import { CreateExpense, GetExpenses, GetExpenseById, GetExpenseReportWidgets, GetExpenseAnalyticsSummary, PayExpense, UpdateExpensePaymentMethod, CancelExpense, GetCategoryExpenses, ExportExpenseReport } from "@core/expense/applications/usecases/expense.usecase";
 import { ApiExpenseRepository } from "../repositories/expense.repository";
 
 export function createExpenseUseCase(http: HttpClient): CreateExpense {
@@ -10,6 +10,11 @@ export function createExpenseUseCase(http: HttpClient): CreateExpense {
 export function getExpensesUseCase(http: HttpClient): GetExpenses {
   const repository = new ApiExpenseRepository(http);
   return new GetExpenses(repository);
+}
+
+export function getExpenseByIdUseCase(http: HttpClient): GetExpenseById {
+  const repository = new ApiExpenseRepository(http);
+  return new GetExpenseById(repository);
 }
 
 export function getExpenseReportWidgetsUseCase(http: HttpClient): GetExpenseReportWidgets {

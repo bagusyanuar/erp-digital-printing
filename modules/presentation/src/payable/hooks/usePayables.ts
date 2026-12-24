@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usePayableDI } from "./usePayableDI";
+import { useExpenseDI } from "../../expense/hooks/useExpenseDI";
 import { payableKeys } from "@infrastructure/payable/keys/payable.key";
+import { expenseKeys } from "@infrastructure/expense/keys/expense.key";
 import type {
   VendorPayableParams,
   SettledPayableParams,
@@ -12,6 +14,7 @@ import type {
   PayableExpenseItemModel,
   SettledExpensePayableModel,
 } from "@core/payable/domains/models/payable.model";
+import type { ExpenseModel } from "@core/expense/domains/models/expense.model";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
 import { toast } from "@erp-digital-printing/ui/Toast";
 
@@ -42,6 +45,17 @@ export function useVendorPayableSummary() {
     queryKey: payableKeys.summary(),
     queryFn: () => getVendorPayableSummaryUseCase.execute(),
     staleTime: 10_000,
+  });
+}
+
+export function usePayableExpenseDetail(expenseId: string | null) {
+  const { getExpenseByIdUseCase } = useExpenseDI();
+
+  return useQuery<ExpenseModel>({
+    queryKey: expenseKeys.detail(expenseId ?? ""),
+    queryFn: () => getExpenseByIdUseCase.execute(expenseId as string),
+    enabled: Boolean(expenseId),
+    staleTime: 30_000,
   });
 }
 

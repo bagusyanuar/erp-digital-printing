@@ -19,6 +19,14 @@ export class GetExpenses {
   }
 }
 
+export class GetExpenseById {
+  constructor(private readonly expenseRepository: ExpenseRepository) {}
+
+  async execute(id: string): Promise<ExpenseModel> {
+    return await this.expenseRepository.getExpenseById(id);
+  }
+}
+
 export class GetExpenseReportWidgets {
   constructor(private readonly expenseRepository: ExpenseRepository) {}
 

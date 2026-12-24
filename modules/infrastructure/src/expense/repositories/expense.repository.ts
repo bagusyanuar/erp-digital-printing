@@ -40,6 +40,15 @@ export class ApiExpenseRepository implements ExpenseRepository {
     });
   }
 
+  async getExpenseById(id: string): Promise<ExpenseModel> {
+    return safeApiCall(async () => {
+      const response = await this.http.get<ApiResponse<ExpenseResponse>>(
+        `/expenses/${id}`,
+      );
+      return mapResponseToModel(response.data);
+    });
+  }
+
   async getExpenseReportWidgets(
     params: ExpenseReportWidgetsParams,
   ): Promise<ExpenseReportWidgetsModel> {

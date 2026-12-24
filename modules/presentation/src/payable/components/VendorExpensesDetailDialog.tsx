@@ -10,6 +10,7 @@ import {
   LuChevronDown,
   LuChevronUp,
   LuCalendar,
+  LuEye,
 } from "@erp-digital-printing/ui/icons";
 import type {
   VendorPayableModel,
@@ -21,6 +22,7 @@ interface VendorExpensesDetailDialogProps {
   onClose: () => void;
   vendor: VendorPayableModel | null;
   onPayExpense: (vendor: VendorPayableModel, expense: PayableExpenseItemModel) => void;
+  onSelectExpense: (vendor: VendorPayableModel, expense: PayableExpenseItemModel) => void;
 }
 
 const formatCurrency = (val: number): string => {
@@ -52,6 +54,7 @@ export const VendorExpensesDetailDialog: React.FC<VendorExpensesDetailDialogProp
   onClose,
   vendor,
   onPayExpense,
+  onSelectExpense,
 }) => {
   const [expandedExpenseId, setExpandedExpenseId] = useState<string | null>(null);
 
@@ -162,7 +165,8 @@ export const VendorExpensesDetailDialog: React.FC<VendorExpensesDetailDialogProp
               return (
                 <div
                   key={exp.id}
-                  className={`border rounded-xl transition-all duration-200 ${
+                  onClick={() => onSelectExpense(vendor, exp)}
+                  className={`border rounded-xl transition-all duration-200 cursor-pointer hover:border-primary/40 ${
                     exp.remainingAmount === 0
                       ? "border-emerald-500/20 bg-emerald-500/5"
                       : "border-border/50 bg-card"
@@ -224,11 +228,28 @@ export const VendorExpensesDetailDialog: React.FC<VendorExpensesDetailDialogProp
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs font-medium gap-1 rounded-md"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectExpense(vendor, exp);
+                          }}
+                          title="Lihat Item Nota"
+                        >
+                          <LuEye size={14} />
+                          <span>Item</span>
+                        </Button>
+
                         {exp.remainingAmount > 0 && (
                           <Button
                             size="sm"
                             className="h-8 text-xs font-semibold gap-1 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-600 rounded-md"
-                            onClick={() => onPayExpense(vendor, exp)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onPayExpense(vendor, exp);
+                            }}
                           >
                             <LuBanknote size={14} />
                             <span>Bayar Nota</span>
@@ -240,7 +261,10 @@ export const VendorExpensesDetailDialog: React.FC<VendorExpensesDetailDialogProp
                             variant="ghost"
                             size="sm"
                             className="h-8 px-2 text-xs text-muted-foreground"
-                            onClick={() => toggleExpand(exp.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleExpand(exp.id);
+                            }}
                             title="Riwayat Cicilan"
                           >
                             {isExpanded ? <LuChevronUp size={16} /> : <LuChevronDown size={16} />}
