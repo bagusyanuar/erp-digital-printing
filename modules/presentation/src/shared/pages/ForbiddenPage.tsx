@@ -32,7 +32,9 @@ export const ForbiddenPage = ({
       ? "Ke Pesanan Baru"
       : resolvedAllowedPath === "/ticket-order"
         ? "Ke Tiket Pesanan"
-        : "Ke Dashboard");
+        : resolvedAllowedPath === "/data-repair"
+          ? "Ke Input Data Repair"
+          : "Ke Dashboard");
 
   const handleGoAllowed = () => {
     if (onBackToAllowed) {

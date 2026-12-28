@@ -52,6 +52,7 @@ import {
   isAdministrator,
   isAdmin,
   isOnlyDesigner,
+  isDataRepair,
 } from "@presentation/shared/utils/role.utils";
 import type { UserModel } from "@core/user/domains/models/user.model";
 import type { ChangeUserPasswordInput } from "@core/user/domains/repositories/user.repository";
@@ -71,6 +72,7 @@ export const NavSidebar = () => {
   const canAccessProduct = isAdministrator(roles) || isAdmin(roles);
   const canAccessLaporan = isAdministrator(roles) || isAdmin(roles);
   const canAccessProfitLoss = isAdministrator(roles);
+  const canAccessDataRepair = isDataRepair(roles);
   const { changeUserPasswordUseCase } = useUserDI();
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [password, setPassword] = useState("");
@@ -170,6 +172,23 @@ export const NavSidebar = () => {
                   asChild
                   icon={<LuLayoutDashboard />}
                   label="Dashboard"
+                  active={isActive}
+                >
+                  <button />
+                </SidebarItem>
+              )}
+            </NavLink>
+          </SidebarGroup>
+        )}
+
+        {canAccessDataRepair && (
+          <SidebarGroup label="Data Repair">
+            <NavLink to="/data-repair" className="contents">
+              {({ isActive }) => (
+                <SidebarItem
+                  asChild
+                  icon={<LuFileText />}
+                  label="Input Transaksi Server Mati"
                   active={isActive}
                 >
                   <button />

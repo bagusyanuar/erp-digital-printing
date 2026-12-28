@@ -21,6 +21,7 @@ import { fundTransferRoutes } from "./modules/fund-transfer.routes";
 import { receivableRoutes } from "./modules/receivable.routes";
 import { payableRoutes } from "./modules/payable.routes";
 import { reportRoutes } from "./modules/report.routes";
+import { dataRepairRoutes } from "./modules/data-repair.routes";
 import { PageLoader } from "../components/PageLoader";
 import MainLayout from "../layouts/MainLayout";
 
@@ -78,6 +79,12 @@ const router = createBrowserRouter([
                   ...reportRoutes,
                   ...productRoutes,
                 ],
+              },
+
+              // Sementara: input ulang transaksi saat server mati (role data-repair)
+              {
+                element: <RoleGuard allowedRoles={["data-repair"]} />,
+                children: [...dataRepairRoutes],
               },
 
               // 3. Rute Khusus Administrator (Master Kategori, Atribut, Pelanggan, Supplier, User)

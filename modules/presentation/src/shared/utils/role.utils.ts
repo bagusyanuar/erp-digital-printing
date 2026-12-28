@@ -49,6 +49,18 @@ export const isOnlyDesigner = (userRoles: RoleModel[] | undefined): boolean => {
   return names.includes("designer") && !hasElevatedRole;
 };
 
+/** Nama role sementara untuk input ulang transaksi saat server mati. */
+export const DATA_REPAIR_ROLE = "data-repair";
+export const DATA_REPAIR_PATH = "/data-repair";
+
+/**
+ * Cek apakah user memiliki role data-repair (sementara)
+ */
+export const isDataRepair = (userRoles: RoleModel[] | undefined): boolean => {
+  if (!userRoles || userRoles.length === 0) return false;
+  return userRoles.some((r) => normalizeRole(r.name) === DATA_REPAIR_ROLE);
+};
+
 /**
  * Dapatkan rute beranda default berdasarkan role pengguna:
  * - administrator -> /dashboard
@@ -66,6 +78,9 @@ export const getDefaultHomePath = (
   }
   if (names.includes("designer")) {
     return "/ticket-order";
+  }
+  if (names.includes(DATA_REPAIR_ROLE)) {
+    return DATA_REPAIR_PATH;
   }
   return "/dashboard";
 };
