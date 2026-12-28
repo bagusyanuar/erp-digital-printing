@@ -39,6 +39,7 @@ import { AddRetailItemDialog } from "../components/AddRetailItemDialog";
 import { CreateRetailOrderDialog } from "../components/CreateRetailOrderDialog";
 import { MergeToProductionTicketDialog } from "../components/MergeToProductionTicketDialog";
 import { ResellerCreditLimitDialog } from "../components/ResellerCreditLimitDialog";
+import { DateTimePicker } from "@erp-digital-printing/ui/DateTimePicker";
 
 const formatCurrency = (val: number) => {
   return new Intl.NumberFormat("id-ID", {
@@ -102,6 +103,10 @@ const OrderPage = () => {
     handleCreateDirectRetailOrder,
     handleMergeRetailOrderToProductionTicket,
     handleProcessPayment,
+    isRepairMode,
+    repairPayDate,
+    setRepairPayDate,
+    repairTicketDate,
   } = useOrder();
 
   const [isAddRetailDialogOpen, setIsAddRetailDialogOpen] = React.useState(false);
@@ -283,7 +288,7 @@ const OrderPage = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="flex-1"
             />
-            {activeTab === "RETAIL" && (
+            {activeTab === "RETAIL" && !isRepairMode && (
               <Button
                 size="sm"
                 onClick={() => setIsCreateRetailDialogOpen(true)}
@@ -433,7 +438,7 @@ const OrderPage = () => {
                     ? "Belum ada tiket produksi baru dari Desainer yang menunggu pembayaran."
                     : "Belum ada pesanan ritel. Klik tombol '+ Nota Ritel' di atas untuk membuat transaksi langsung."}
                 </p>
-                {activeTab === "RETAIL" && (
+                {activeTab === "RETAIL" && !isRepairMode && (
                   <Button
                     size="sm"
                     onClick={() => setIsCreateRetailDialogOpen(true)}
@@ -740,7 +745,7 @@ const OrderPage = () => {
                   <>
                     {/* Actions: Send to Draft / Merge to Production & Cancel Order */}
                     <div className="grid grid-cols-2 gap-3 pb-4 border-b border-border/30">
-                      {activeOrder.orderType === "RETAIL" ? (
+                      {activeOrder.orderType === "RETAIL" && !isRepairMode ? (
                         <Button
                           variant="outline"
                           type="button"
@@ -774,6 +779,25 @@ const OrderPage = () => {
                         Batalkan Order
                       </Button>
                     </div>
+
+                    {/* Sementara: Tanggal & Jam Bayar Asli (akun data-repair) */}
+                    {isRepairMode && (
+                      <div className="space-y-1.5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400 block">
+                          Tanggal & Jam Bayar Asli *
+                        </span>
+                        <DateTimePicker
+                          value={repairPayDate}
+                          onChange={setRepairPayDate}
+                          placeholder="Pilih tanggal & jam bayar..."
+                          minDate={repairTicketDate}
+                          maxDate={new Date()}
+                        />
+                        <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-semibold block">
+                          Default = tanggal tiket. Ubah bila dibayar di hari lain (boleh sampai hari ini).
+                        </span>
+                      </div>
+                    )}
 
                     {/* Toggle Split Payment */}
                     <div className="flex items-center justify-between bg-card border border-border/60 p-3.5 rounded-2xl shadow-sm">

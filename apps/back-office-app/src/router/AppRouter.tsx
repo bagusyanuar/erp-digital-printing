@@ -21,7 +21,6 @@ import { fundTransferRoutes } from "./modules/fund-transfer.routes";
 import { receivableRoutes } from "./modules/receivable.routes";
 import { payableRoutes } from "./modules/payable.routes";
 import { reportRoutes } from "./modules/report.routes";
-import { dataRepairRoutes } from "./modules/data-repair.routes";
 import { PageLoader } from "../components/PageLoader";
 import MainLayout from "../layouts/MainLayout";
 
@@ -57,8 +56,14 @@ const router = createBrowserRouter([
             children: [
               // 1. Rute Khusus Administrator & Designer (Tiket Pesanan)
               {
-                element: <RoleGuard allowedRoles={["administrator", "designer"]} />,
+                element: <RoleGuard allowedRoles={["administrator", "designer", "data-repair"]} />,
                 children: [...jobEntryRoutes],
+              },
+
+              // Kasir & Invoice: Administrator, Admin, dan data-repair (sementara, hanya tiket JOB-R)
+              {
+                element: <RoleGuard allowedRoles={["administrator", "admin", "data-repair"]} />,
+                children: [...orderRoutes, ...invoiceRoutes],
               },
 
               // 2. Rute Administrator & Admin (Dashboard, Pesanan Baru, Invoice, Semua Keuangan, Biro, Semua Laporan, Master Produk)
@@ -66,8 +71,6 @@ const router = createBrowserRouter([
                 element: <RoleGuard allowedRoles={["administrator", "admin"]} />,
                 children: [
                   ...dashboardRoutes,
-                  ...orderRoutes,
-                  ...invoiceRoutes,
                   ...expenseRoutes,
                   ...capitalInjectionRoutes,
                   ...capitalWithdrawalRoutes,
@@ -79,12 +82,6 @@ const router = createBrowserRouter([
                   ...reportRoutes,
                   ...productRoutes,
                 ],
-              },
-
-              // Sementara: input ulang transaksi saat server mati (role data-repair)
-              {
-                element: <RoleGuard allowedRoles={["data-repair"]} />,
-                children: [...dataRepairRoutes],
               },
 
               // 3. Rute Khusus Administrator (Master Kategori, Atribut, Pelanggan, Supplier, User)

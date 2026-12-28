@@ -54,6 +54,9 @@ import type {
   OrderItemModel,
 } from "@core/order/domains/models/order.model";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
+import { useProfile } from "@presentation/user/hooks/useProfile";
+import { isDataRepair } from "@presentation/shared/utils/role.utils";
+import { REPAIR_JOB_PREFIX } from "@presentation/shared/utils/data-repair.utils";
 
 interface JobItem {
   id: string;
@@ -108,6 +111,12 @@ const JobEntryPage = () => {
     return undefined;
   }, [statusFilter]);
 
+  // Sementara: akun data-repair hanya melihat tiket JOB-R
+  const { data: repairProfile } = useProfile();
+  const repairSearch = isDataRepair(repairProfile?.roles)
+    ? REPAIR_JOB_PREFIX
+    : undefined;
+
   // Fetch real order data from backend API
   const {
     data: response,
@@ -119,12 +128,14 @@ const JobEntryPage = () => {
       page: pagination.pageIndex + 1,
       limit: pagination.pageSize,
       status: mappedStatus,
+      search: repairSearch,
     }),
     queryFn: () =>
       getOrdersUseCase.execute({
         page: pagination.pageIndex + 1,
         limit: pagination.pageSize,
         status: mappedStatus,
+        search: repairSearch,
       }),
     staleTime: 10_000,
     gcTime: 30_000,

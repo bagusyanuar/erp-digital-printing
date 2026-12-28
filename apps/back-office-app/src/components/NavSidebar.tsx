@@ -63,16 +63,17 @@ export const NavSidebar = () => {
   const { data: userProfile, isLoading } = useProfile();
   const roles = userProfile?.roles;
   const canAccessDashboard = isAdministrator(roles) || isAdmin(roles);
-  const canAccessTiketPesanan = isAdministrator(roles) || isOnlyDesigner(roles);
-  const canAccessPesananBaru = isAdministrator(roles) || isAdmin(roles);
-  const canAccessInvoice = isAdministrator(roles) || isAdmin(roles);
+  // Sementara: data-repair memakai Tiket Pesanan, Kasir, dan Invoice (hanya JOB-R)
+  const dataRepair = isDataRepair(roles);
+  const canAccessTiketPesanan = isAdministrator(roles) || isOnlyDesigner(roles) || dataRepair;
+  const canAccessPesananBaru = isAdministrator(roles) || isAdmin(roles) || dataRepair;
+  const canAccessInvoice = isAdministrator(roles) || isAdmin(roles) || dataRepair;
   const canAccessKeuangan = isAdministrator(roles) || isAdmin(roles);
   const canAccessMasterData = isAdministrator(roles) || isAdmin(roles);
   const canAccessMasterOther = isAdministrator(roles);
   const canAccessProduct = isAdministrator(roles) || isAdmin(roles);
   const canAccessLaporan = isAdministrator(roles) || isAdmin(roles);
   const canAccessProfitLoss = isAdministrator(roles);
-  const canAccessDataRepair = isDataRepair(roles);
   const { changeUserPasswordUseCase } = useUserDI();
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [password, setPassword] = useState("");
@@ -172,23 +173,6 @@ export const NavSidebar = () => {
                   asChild
                   icon={<LuLayoutDashboard />}
                   label="Dashboard"
-                  active={isActive}
-                >
-                  <button />
-                </SidebarItem>
-              )}
-            </NavLink>
-          </SidebarGroup>
-        )}
-
-        {canAccessDataRepair && (
-          <SidebarGroup label="Data Repair">
-            <NavLink to="/data-repair" className="contents">
-              {({ isActive }) => (
-                <SidebarItem
-                  asChild
-                  icon={<LuFileText />}
-                  label="Input Transaksi Server Mati"
                   active={isActive}
                 >
                   <button />

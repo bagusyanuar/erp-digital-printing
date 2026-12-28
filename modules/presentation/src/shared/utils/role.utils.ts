@@ -1,4 +1,5 @@
 import type { RoleModel } from "@core/user/domains/models/user.model";
+import { DATA_REPAIR_ROLE } from "./data-repair.utils";
 
 /**
  * Normalisasi string nama role (lowercase & trim)
@@ -49,12 +50,8 @@ export const isOnlyDesigner = (userRoles: RoleModel[] | undefined): boolean => {
   return names.includes("designer") && !hasElevatedRole;
 };
 
-/** Nama role sementara untuk input ulang transaksi saat server mati. */
-export const DATA_REPAIR_ROLE = "data-repair";
-export const DATA_REPAIR_PATH = "/data-repair";
-
 /**
- * Cek apakah user memiliki role data-repair (sementara)
+ * Cek apakah user memiliki role data-repair (sementara, input ulang transaksi saat server mati)
  */
 export const isDataRepair = (userRoles: RoleModel[] | undefined): boolean => {
   if (!userRoles || userRoles.length === 0) return false;
@@ -76,11 +73,8 @@ export const getDefaultHomePath = (
   if (names.includes("administrator") || names.includes("admin")) {
     return "/dashboard";
   }
-  if (names.includes("designer")) {
+  if (names.includes("designer") || names.includes(DATA_REPAIR_ROLE)) {
     return "/ticket-order";
-  }
-  if (names.includes(DATA_REPAIR_ROLE)) {
-    return DATA_REPAIR_PATH;
   }
   return "/dashboard";
 };

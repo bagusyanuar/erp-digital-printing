@@ -1,6 +1,5 @@
 import type { DraftOrderModel, OrderModel, OrderSpkModel, OrderPaymentModel, ProductSalesItemModel } from "../models/order.model";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
-import type { DataRepairOrderInput } from "../../applications/inputs/order.input";
 
 export interface OrderParams {
   page: number;
@@ -35,10 +34,14 @@ export interface ProcessPaymentInput {
   customer_phone: string;
   payments: PaymentItemInput[];
   items?: PaymentProcessItemPriceInput[];
+  /** Sementara (data-repair): waktu bayar asli, "YYYY-MM-DDTHH:mm" WIB. */
+  transaction_date?: string;
 }
 
 export interface RepayPaymentInput {
   payments: PaymentItemInput[];
+  /** Sementara (data-repair): waktu pelunasan asli, "YYYY-MM-DDTHH:mm" WIB. */
+  transaction_date?: string;
 }
 
 export interface RefundOrderInput {
@@ -180,7 +183,6 @@ export interface OrderRepository {
   getPaymentSales(params: PaymentSalesParams): Promise<PaymentSalesItem[]>;
   mergeOrder(targetOrderId: string, sourceOrderId: string): Promise<OrderModel>;
   createDirectOrder(input: DraftOrderModel): Promise<OrderModel>;
-  createDataRepairOrder(input: DataRepairOrderInput): Promise<OrderModel>;
   updatePaymentMethod(orderId: string, paymentId: string, paymentMethod: string): Promise<OrderModel>;
 }
 

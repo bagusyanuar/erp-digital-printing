@@ -50,11 +50,14 @@ import { useOrderDI } from "@presentation/order/hooks/useOrderDI";
 import { useResellerDI } from "@presentation/reseller/hooks/useResellerDI";
 import { resellerKeys } from "@infrastructure/reseller/keys";
 import { useDebounce } from "../../shared/hooks/useDebounce";
-import type {
-  SaveDraftOrderInput,
-  DataRepairOrderInput,
-} from "@core/order/applications/inputs/order.input";
-import type { OrderModel } from "@core/order/domains/models/order.model";
+import type { SaveDraftOrderInput } from "@core/order/applications/inputs/order.input";
+import { useProfile } from "@presentation/user/hooks/useProfile";
+import { isDataRepair } from "@presentation/shared/utils/role.utils";
+import {
+  DATA_REPAIR_TICKET_MIN,
+  DATA_REPAIR_TICKET_MAX,
+  toLocalDateTimeString,
+} from "@presentation/shared/utils/data-repair.utils";
 import type { AppError } from "@core/shared/errors/domain.error";
 
 interface JobItem {
@@ -68,66 +71,25 @@ interface JobItem {
   finishing_ids: string[];
   length_m?: number;
   width_m?: number;
-  // Hanya dipakai mode data-repair (harga sesuai catatan owner)
-  price_per_unit?: number;
 }
 
-interface CreateJobEntryPageProps {
-  /** Sementara: input ulang transaksi saat server mati (role data-repair). */
-  mode?: "data-repair";
-}
-
-// Periode server mati: transaksi data-repair hanya boleh 14-17 Des 2026 (WIB).
-const DATA_REPAIR_MIN_DATE = new Date(2026, 11, 14, 0, 0);
-const DATA_REPAIR_MAX_DATE = new Date(2026, 11, 17, 23, 59);
-
-const PAYMENT_METHODS = [
-  { value: "cash", label: "Cash" },
-  { value: "transfer", label: "Transfer" },
-  { value: "qris", label: "QRIS" },
-];
-
-const formatRupiah = (val: number): string =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(val);
-
-// "YYYY-MM-DDTHH:mm" waktu lokal (WIB), format yang diterima backend.
-const toLocalDateTimeString = (d: Date): string => {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
-// Sama dengan perhitungan backend: m2 = p x l x qty, m_lari = p x qty.
-const itemCalcQty = (item: JobItem): number => {
-  let q = item.qty;
-  if (item.uom === "m2") q = (item.length_m || 0) * (item.width_m || 0) * item.qty;
-  else if (item.uom === "m_lari") q = (item.length_m || 0) * item.qty;
-  return Math.round(q * 10000) / 10000;
-};
-
-const itemSubtotal = (item: JobItem): number =>
-  Math.round((item.price_per_unit || 0) * itemCalcQty(item) * 100) / 100;
-
-const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
-  const isDataRepair = mode === "data-repair";
+const CreateJobEntryPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const editId = isDataRepair ? null : searchParams.get("edit");
-  // Draf data-repair disimpan terpisah dari draf tiket desainer
-  const storagePrefix = isDataRepair ? "data_repair_active" : "job_entry_active";
+  const editId = searchParams.get("edit");
+
+  // Sementara: akun data-repair membuat tiket JOB-R bertanggal mundur
+  const { data: profile } = useProfile();
+  const isRepairMode = isDataRepair(profile?.roles);
+  const [transactionDate, setTransactionDate] = useState<Date | undefined>(
+    undefined,
+  );
 
   // Fetch Categories, Products, and Order usecases from DI
   const { getCategoriesUseCase } = useCategoryDI();
   const { getProductsUseCase } = useProductDI();
-  const {
-    saveDraftOrderUseCase,
-    getOrderByIdUseCase,
-    updateOrderUseCase,
-    createDataRepairOrderUseCase,
-  } = useOrderDI();
+  const { saveDraftOrderUseCase, getOrderByIdUseCase, updateOrderUseCase } =
+    useOrderDI();
   const { getResellersUseCase } = useResellerDI();
 
   const { data: categoryResponse } = useQuery({
@@ -205,12 +167,12 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
 
   const [notes, setNotes] = useState(() => {
     if (editId) return "";
-    return localStorage.getItem(`${storagePrefix}_notes`) || "";
+    return localStorage.getItem("job_entry_active_notes") || "";
   });
   const [deadline, setDeadline] = useState<Date | undefined>(undefined);
   const [cartItems, setCartItems] = useState<JobItem[]>(() => {
     if (editId) return [];
-    const saved = localStorage.getItem(`${storagePrefix}_cart`);
+    const saved = localStorage.getItem("job_entry_active_cart");
     try {
       return saved ? JSON.parse(saved) : [];
     } catch {
@@ -286,15 +248,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
 
-  // State khusus mode data-repair
-  const [unitPrice, setUnitPrice] = useState<string>("");
-  const [transactionDate, setTransactionDate] = useState<Date | undefined>(
-    undefined,
-  );
-  const [payments, setPayments] = useState<{ method: string; amount: string }[]>(
-    [{ method: "cash", amount: "" }],
-  );
-
   // Edit Cart Item Helper
   const handleEditCartItem = (item: JobItem) => {
     setEditingItemId(item.id);
@@ -353,27 +306,24 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
 
     setQty(item.qty);
     setProductionNotes(item.production_notes || "");
-    setUnitPrice(
-      item.price_per_unit !== undefined ? String(item.price_per_unit) : "",
-    );
     toast.info("Ubah Item", `Sedang mengubah item: ${item.productName}`);
   };
 
   useEffect(() => {
     if (!editId) {
-      localStorage.setItem(`${storagePrefix}_notes`, notes);
+      localStorage.setItem("job_entry_active_notes", notes);
     }
-  }, [notes, editId, storagePrefix]);
+  }, [notes, editId]);
 
   useEffect(() => {
-    localStorage.removeItem(`${storagePrefix}_deadline`);
-  }, [storagePrefix]);
+    localStorage.removeItem("job_entry_active_deadline");
+  }, []);
 
   useEffect(() => {
     if (!editId) {
-      localStorage.setItem(`${storagePrefix}_cart`, JSON.stringify(cartItems));
+      localStorage.setItem("job_entry_active_cart", JSON.stringify(cartItems));
     }
-  }, [cartItems, editId, storagePrefix]);
+  }, [cartItems, editId]);
 
   // Cascading Filter: Filter products based on selected category
   const filteredProducts = useMemo(() => {
@@ -449,14 +399,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
       toast.error("Validasi Gagal", "Quantity minimal harus 1");
       return;
     }
-    const priceNum = unitPrice.trim() === "" ? NaN : Number(unitPrice);
-    if (isDataRepair && (isNaN(priceNum) || priceNum < 0)) {
-      toast.error(
-        "Validasi Gagal",
-        "Harga satuan wajib diisi sesuai catatan owner",
-      );
-      return;
-    }
     if (isM2 && (!lengthM || !widthM)) {
       toast.error(
         "Validasi Gagal",
@@ -529,7 +471,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                 production_notes: productionNotes,
                 length_m: lengthNum,
                 width_m: widthNum,
-                price_per_unit: isDataRepair ? priceNum : item.price_per_unit,
               }
             : item,
         ),
@@ -552,7 +493,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
         finishing_ids: [],
         length_m: lengthNum,
         width_m: widthNum,
-        price_per_unit: isDataRepair ? priceNum : undefined,
       };
       setCartItems((prev) => [...prev, newItem]);
       toast.success(
@@ -569,7 +509,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
     setLengthM("");
     setWidthM("");
     setProductionNotes("");
-    setUnitPrice("");
   };
 
   // Remove Item from cart
@@ -596,9 +535,9 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
       setNotes("");
       setDeadline(undefined);
       setCartItems([]);
-      localStorage.removeItem(`${storagePrefix}_notes`);
-      localStorage.removeItem(`${storagePrefix}_deadline`);
-      localStorage.removeItem(`${storagePrefix}_cart`);
+      localStorage.removeItem("job_entry_active_notes");
+      localStorage.removeItem("job_entry_active_deadline");
+      localStorage.removeItem("job_entry_active_cart");
 
       navigate("/ticket-order");
     },
@@ -609,116 +548,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
       );
     },
   });
-
-  // Mode data-repair: total & pembayaran
-  const cartTotal = useMemo(
-    () =>
-      Math.round(
-        cartItems.reduce(
-          (sum, item) => sum + (item.price_per_unit || 0) * itemCalcQty(item),
-          0,
-        ),
-      ),
-    [cartItems],
-  );
-  const paidTotal = payments.reduce((sum, p) => {
-    const n = Number(p.amount);
-    return sum + (p.amount.trim() !== "" && !isNaN(n) ? n : 0);
-  }, 0);
-
-  const dataRepairMutation = useMutation<
-    OrderModel,
-    AppError,
-    DataRepairOrderInput
-  >({
-    mutationFn: (payload: DataRepairOrderInput) =>
-      createDataRepairOrderUseCase.execute(payload),
-    onSuccess: (order) => {
-      toast.success(
-        "Transaksi Tersimpan",
-        `${order.job_number} / ${order.invoice_number ?? "-"} (${order.payment_status})`,
-      );
-      // Tanggal transaksi dipertahankan: entri berikutnya sering di hari yang sama
-      setCartItems([]);
-      setNotes("");
-      setCustomerType("end_user");
-      setCustomerName("");
-      setCustomerPhone("");
-      setSelectedResellerId("");
-      setPayments([{ method: "cash", amount: "" }]);
-      localStorage.removeItem(`${storagePrefix}_notes`);
-      localStorage.removeItem(`${storagePrefix}_cart`);
-    },
-    onError: (error: AppError) => {
-      toast.error(
-        "Gagal Menyimpan Transaksi",
-        error.message || "Terjadi kesalahan saat menyimpan transaksi.",
-      );
-    },
-  });
-
-  const submitDataRepair = () => {
-    if (!transactionDate) {
-      toast.error("Input Wajib", "Tanggal & jam transaksi wajib diisi!");
-      return;
-    }
-    if (cartItems.some((item) => item.price_per_unit === undefined)) {
-      toast.error(
-        "Harga Belum Lengkap",
-        "Semua item wajib punya harga satuan. Ubah item yang belum ada harganya.",
-      );
-      return;
-    }
-    const paymentRows = payments
-      .filter((p) => p.amount.trim() !== "")
-      .map((p) => ({ payment_method: p.method, amount_paid: Number(p.amount) }));
-    if (paymentRows.some((p) => isNaN(p.amount_paid) || p.amount_paid < 0)) {
-      toast.error("Nominal Tidak Valid", "Nominal pembayaran tidak valid.");
-      return;
-    }
-    if (paidTotal > cartTotal) {
-      toast.error(
-        "Nominal Berlebih",
-        `Total dibayar (${formatRupiah(paidTotal)}) melebihi total nota (${formatRupiah(cartTotal)}).`,
-      );
-      return;
-    }
-    const statusLabel =
-      paidTotal >= cartTotal
-        ? "LUNAS"
-        : paidTotal > 0
-          ? "BAYAR SEBAGIAN"
-          : "BELUM BAYAR (PIUTANG)";
-    if (
-      !confirm(
-        `Simpan transaksi data-repair?\n\nTanggal: ${transactionDate.toLocaleString("id-ID")}\nPelanggan: ${customerName.trim()}\nTotal: ${formatRupiah(cartTotal)}\nDibayar: ${formatRupiah(paidTotal)} (${statusLabel})`,
-      )
-    ) {
-      return;
-    }
-    dataRepairMutation.mutate({
-      transaction_date: toLocalDateTimeString(transactionDate),
-      reseller_id:
-        customerType === "reseller" && selectedResellerId
-          ? selectedResellerId
-          : null,
-      customer_name: customerName.trim(),
-      customer_phone: customerPhone.trim(),
-      notes: notes.trim(),
-      items: cartItems.map((item) => ({
-        product_variant_id: item.product_variant_id,
-        uom: item.uom,
-        quantity: item.qty,
-        design_file_url: "",
-        production_notes: item.production_notes || "",
-        finishing_ids: [],
-        length_m: item.length_m,
-        width_m: item.uom === "m_lari" ? 1 : item.width_m,
-        price_per_unit: item.price_per_unit,
-      })),
-      payments: paymentRows.filter((p) => p.amount_paid > 0),
-    });
-  };
 
   // Submit job entry ticket to backend "Kasir" queue
   const handleSubmitTicket = () => {
@@ -733,9 +562,11 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
       );
       return;
     }
-
-    if (isDataRepair) {
-      submitDataRepair();
+    if (isRepairMode && !editId && !transactionDate) {
+      toast.error(
+        "Input Wajib",
+        "Tanggal & jam transaksi asli wajib diisi (14-17 Des 2026)!",
+      );
       return;
     }
 
@@ -759,6 +590,9 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
         length_m: item.length_m,
         width_m: item.uom === "m_lari" ? 1 : item.width_m,
       })),
+      ...(isRepairMode && !editId && transactionDate
+        ? { transaction_date: toLocalDateTimeString(transactionDate) }
+        : {}),
     };
 
     saveDraftMutation.mutate(payload);
@@ -809,17 +643,13 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
         </Button>
         <div>
           <h1 className="text-2xl font-black tracking-tight text-foreground">
-            {isDataRepair
-              ? "Input Transaksi Saat Server Mati"
-              : editId
-                ? "Ubah Tiket Job Entry"
-                : "Buat Tiket Job Entry Baru"}
+            {editId ? "Ubah Tiket Job Entry" : "Buat Tiket Job Entry Baru"}
           </h1>
           <p className="text-muted-foreground font-semibold text-xs mt-0.5">
-            {isDataRepair
-              ? "Data repair: input ulang transaksi 14-17 Des 2026 sesuai catatan owner. Nomor nota memakai JOB-R / INV-R."
-              : editId
-                ? "Ubah detail informasi pelanggan atau item cetakan aktif."
+            {editId
+              ? "Ubah detail informasi pelanggan atau item cetakan aktif."
+              : isRepairMode
+                ? "Data repair: input ulang tiket 14-17 Des 2026 sesuai catatan owner (nomor tiket JOB-R, harga diproses kasir)."
                 : "Desainer: Input parameter teknis & file cetak pelanggan (harga diproses kasir)."}
           </p>
         </div>
@@ -1103,30 +933,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                 />
               </div>
 
-              {/* Harga Satuan (khusus data-repair) */}
-              {isDataRepair && (
-                <div className="space-y-1.5 max-w-[260px]">
-                  <Typography
-                    variant="small"
-                    weight="bold"
-                    className="text-xs text-foreground/80"
-                  >
-                    Harga Satuan (Rp) <span className="text-rose-500">*</span>{" "}
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      {isM2 ? "(per m²)" : isMLari ? "(per meter)" : "(per item)"}
-                    </span>
-                  </Typography>
-                  <TextField
-                    type="number"
-                    min={0}
-                    value={unitPrice}
-                    onChange={(e) => setUnitPrice(e.target.value)}
-                    placeholder="Sesuai catatan owner"
-                    className="h-10"
-                  />
-                </div>
-              )}
-
               {/* Button Tambah/Perbarui ke Keranjang */}
               {editingItemId ? (
                 <div className="flex gap-3 mt-2 animate-in fade-in duration-300">
@@ -1186,8 +992,8 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
               </p>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
-              {/* Tanggal & Jam Transaksi (khusus data-repair) */}
-              {isDataRepair && (
+              {/* Sementara: Tanggal & Jam Transaksi Asli (akun data-repair) */}
+              {isRepairMode && !editId && (
                 <div className="space-y-1.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
                   <Typography
                     variant="small"
@@ -1205,8 +1011,8 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                     value={transactionDate}
                     onChange={setTransactionDate}
                     placeholder="Pilih tanggal & jam transaksi..."
-                    minDate={DATA_REPAIR_MIN_DATE}
-                    maxDate={DATA_REPAIR_MAX_DATE}
+                    minDate={DATA_REPAIR_TICKET_MIN}
+                    maxDate={DATA_REPAIR_TICKET_MAX}
                     isClearable
                   />
                 </div>
@@ -1380,7 +1186,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
               )}
 
               {/* Batas Waktu / Deadline */}
-              {!isDataRepair && (
               <div className="space-y-1.5">
                 <Typography
                   variant="small"
@@ -1400,7 +1205,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                   isClearable
                 />
               </div>
-              )}
 
               {/* Memo/Catatan Umum */}
               <div className="space-y-1.5">
@@ -1450,11 +1254,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                           <TableHead className="w-12 font-bold text-xs py-2 bg-muted/30 text-center">
                             Qty
                           </TableHead>
-                          {isDataRepair && (
-                            <TableHead className="font-bold text-xs py-2 bg-muted/30 text-right">
-                              Harga
-                            </TableHead>
-                          )}
                           <TableHead className="w-10 text-center font-bold text-xs py-2 bg-muted/30">
                             Aksi
                           </TableHead>
@@ -1498,25 +1297,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                                 {item.qty}
                               </TableCell>
 
-                              {isDataRepair && (
-                                <TableCell className="text-right text-xs py-2.5 whitespace-nowrap">
-                                  {item.price_per_unit === undefined ? (
-                                    <span className="font-bold text-rose-500">
-                                      Belum ada harga
-                                    </span>
-                                  ) : (
-                                    <div className="space-y-0.5">
-                                      <span className="font-black text-foreground block">
-                                        {formatRupiah(itemSubtotal(item))}
-                                      </span>
-                                      <span className="text-[10px] text-muted-foreground">
-                                        @ {formatRupiah(item.price_per_unit)}
-                                      </span>
-                                    </div>
-                                  )}
-                                </TableCell>
-                              )}
-
                               {/* 5. Action Edit & Delete */}
                               <TableCell className="py-2.5">
                                 <div className="flex items-center justify-center gap-1.5">
@@ -1547,7 +1327,7 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                         ) : (
                           <TableRow>
                             <TableCell
-                              colSpan={isDataRepair ? 6 : 5}
+                              colSpan={5}
                               className="h-24 text-center text-muted-foreground font-semibold italic text-xs py-6"
                             >
                               <LuFileText
@@ -1564,148 +1344,7 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                 </div>
               </div>
 
-              {/* Pembayaran (khusus data-repair) */}
-              {isDataRepair && (
-                <div className="space-y-3 pt-3 border-t border-border/30">
-                  <div className="flex items-center justify-between">
-                    <Typography
-                      variant="small"
-                      weight="bold"
-                      className="text-xs text-muted-foreground uppercase tracking-wider"
-                    >
-                      Total Nota
-                    </Typography>
-                    <span className="text-lg font-black text-foreground">
-                      {formatRupiah(cartTotal)}
-                    </span>
-                  </div>
-
-                  <Typography
-                    variant="small"
-                    weight="bold"
-                    className="text-xs text-muted-foreground uppercase tracking-wider block"
-                  >
-                    Pembayaran (kosongkan bila belum bayar / piutang)
-                  </Typography>
-                  {payments.map((p, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <select
-                        value={p.method}
-                        onChange={(e) =>
-                          setPayments((prev) =>
-                            prev.map((row, i) =>
-                              i === idx ? { ...row, method: e.target.value } : row,
-                            ),
-                          )
-                        }
-                        className="h-10 rounded-md border border-border bg-card px-3 text-sm font-semibold"
-                      >
-                        {PAYMENT_METHODS.map((m) => (
-                          <option key={m.value} value={m.value}>
-                            {m.label}
-                          </option>
-                        ))}
-                      </select>
-                      <TextField
-                        type="number"
-                        min={0}
-                        value={p.amount}
-                        onChange={(e) =>
-                          setPayments((prev) =>
-                            prev.map((row, i) =>
-                              i === idx ? { ...row, amount: e.target.value } : row,
-                            ),
-                          )
-                        }
-                        placeholder="Nominal (Rp)"
-                        className="h-10 flex-1"
-                      />
-                      {payments.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          type="button"
-                          onClick={() =>
-                            setPayments((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          className="h-9 w-9 rounded-lg text-rose-500"
-                          title="Hapus pembayaran"
-                        >
-                          <LuTrash2 size={14} />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      type="button"
-                      onClick={() =>
-                        setPayments((prev) => {
-                          const others = prev
-                            .slice(1)
-                            .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-                          const first = prev[0] ?? { method: "cash", amount: "" };
-                          return [
-                            { ...first, amount: String(Math.max(cartTotal - others, 0)) },
-                            ...prev.slice(1),
-                          ];
-                        })
-                      }
-                      className="h-9 rounded-lg text-xs font-bold"
-                    >
-                      <LuCheck size={14} className="mr-1" />
-                      Isi Lunas
-                    </Button>
-                    {payments.length < PAYMENT_METHODS.length && (
-                      <Button
-                        variant="outline"
-                        type="button"
-                        onClick={() =>
-                          setPayments((prev) => [
-                            ...prev,
-                            {
-                              method:
-                                PAYMENT_METHODS.find(
-                                  (m) => !prev.some((r) => r.method === m.value),
-                                )?.value ?? "cash",
-                              amount: "",
-                            },
-                          ])
-                        }
-                        className="h-9 rounded-lg text-xs font-bold"
-                      >
-                        <LuPlus size={14} className="mr-1" />
-                        Split Metode
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-muted-foreground">Dibayar</span>
-                    <span
-                      className={
-                        paidTotal > cartTotal
-                          ? "text-rose-600"
-                          : paidTotal === cartTotal && cartTotal > 0
-                            ? "text-emerald-600"
-                            : "text-amber-600"
-                      }
-                    >
-                      {formatRupiah(paidTotal)}{" "}
-                      {paidTotal > cartTotal
-                        ? "(melebihi total)"
-                        : paidTotal === cartTotal && cartTotal > 0
-                          ? "(lunas)"
-                          : paidTotal > 0
-                            ? `(sisa ${formatRupiah(cartTotal - paidTotal)})`
-                            : "(piutang)"}
-                    </span>
-                  </div>
-                </div>
-              )}
-
               {/* STRICT ALERT: NO PRICE INCLUDED */}
-              {!isDataRepair && (
               <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-400 font-semibold leading-relaxed flex items-start gap-2">
                 <LuInfo size={16} className="mt-0.5 flex-shrink-0" />
                 <span>
@@ -1714,7 +1353,6 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                   ditampilkan di monitor desainer.
                 </span>
               </div>
-              )}
 
               {/* Footer Actions */}
               <div className="flex items-center gap-3 pt-3 border-t border-border/30">
@@ -1732,12 +1370,11 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                   disabled={
                     !customerName.trim() ||
                     cartItems.length === 0 ||
-                    saveDraftMutation.isPending ||
-                    dataRepairMutation.isPending
+                    saveDraftMutation.isPending
                   }
                   className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg shadow-emerald-600/10 flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
                 >
-                  {saveDraftMutation.isPending || dataRepairMutation.isPending ? (
+                  {saveDraftMutation.isPending ? (
                     <>
                       <div className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin" />
                       <span>Mengirim...</span>
@@ -1745,7 +1382,7 @@ const CreateJobEntryPage = ({ mode }: CreateJobEntryPageProps = {}) => {
                   ) : (
                     <>
                       <LuSend size={16} />
-                      <span>{isDataRepair ? "Simpan Transaksi" : "Simpan Tiket"}</span>
+                      <span>Simpan Tiket</span>
                     </>
                   )}
                 </Button>

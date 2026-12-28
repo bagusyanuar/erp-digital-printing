@@ -18,4 +18,6 @@ export interface DraftOrderRequest {
   notes: string;
   deadline?: string | null;
   items: DraftOrderItemRequest[];
+  /** Sementara (data-repair): waktu tiket asli, "YYYY-MM-DDTHH:mm" WIB. */
+  transaction_date?: string;
 }

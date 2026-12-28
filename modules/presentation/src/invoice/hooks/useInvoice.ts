@@ -5,7 +5,16 @@ import { orderKeys } from "@infrastructure/order/keys";
 import { useDebounce } from "../../shared/hooks/useDebounce";
 import { toast } from "@erp-digital-printing/ui/Toast";
 import { useProfile } from "@presentation/user/hooks/useProfile";
-import { isAdministrator } from "@presentation/shared/utils/role.utils";
+import {
+  isAdministrator,
+  isDataRepair,
+} from "@presentation/shared/utils/role.utils";
+import {
+  REPAIR_JOB_PREFIX,
+  DATA_REPAIR_TICKET_MIN,
+  isRepairJobNumber,
+  toLocalDateTimeString,
+} from "@presentation/shared/utils/data-repair.utils";
 import type { DateRange } from "@erp-digital-printing/ui/DateRangePicker";
 import type { AppError } from "@core/shared/errors/domain.error";
 import type {
@@ -96,10 +105,18 @@ export const useInvoice = () => {
   const queryClient = useQueryClient();
   const { data: profile } = useProfile();
   const canRefund = isAdministrator(profile?.roles);
+  // Sementara: akun data-repair hanya melihat & melunasi nota JOB-R/INV-R
+  const isRepairMode = isDataRepair(profile?.roles);
+  const [repairPayDate, setRepairPayDate] = useState<Date | undefined>(
+    undefined,
+  );
   const canCancel = isAdministrator(profile?.roles);
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 750);
+  // Sementara: data-repair tanpa kata kunci -> hanya nota JOB-R
+  const listSearch =
+    debouncedSearch || (isRepairMode ? REPAIR_JOB_PREFIX : undefined);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
     const today = new Date();
     return {
@@ -107,6 +124,14 @@ export const useInvoice = () => {
       to: today,
     };
   });
+
+  // Sementara: data-repair mulai dari rentang 14 Des s/d hari ini (sekali,
+  // setelah profil termuat; tetap bisa diubah lewat filter).
+  const [repairRangeApplied, setRepairRangeApplied] = useState(false);
+  if (isRepairMode && !repairRangeApplied) {
+    setRepairRangeApplied(true);
+    setDateRange({ from: DATA_REPAIR_TICKET_MIN, to: new Date() });
+  }
 
   const startDateStr = useMemo(() => {
     if (!dateRange?.from) return undefined;
@@ -351,7 +376,7 @@ export const useInvoice = () => {
       limit: pageSize,
       status: mappedOrderStatus,
       payment_status: mappedPaymentStatus,
-      search: debouncedSearch || undefined,
+      search: listSearch,
       start_date: startDateStr,
       end_date: endDateStr,
       customer_type:
@@ -367,7 +392,7 @@ export const useInvoice = () => {
         limit: pageSize,
         status: mappedOrderStatus,
         payment_status: mappedPaymentStatus,
-        search: debouncedSearch || undefined,
+        search: listSearch,
         start_date: startDateStr,
         end_date: endDateStr,
         customer_type:
@@ -421,7 +446,9 @@ export const useInvoice = () => {
 
   // Purely computed invoices state from API response
   const invoices = useMemo((): Invoice[] => {
-    return (response?.data ?? []).map((order): Invoice => {
+    return (response?.data ?? [])
+      .filter((order) => !isRepairMode || isRepairJobNumber(order.job_number))
+      .map((order): Invoice => {
       // Format backend date to localized Indonesian date: prefer invoiced_at for invoice, fallback to created_at
       const rawDate = order.invoiced_at || order.created_at;
       const formattedDate = formatDateTime(rawDate);
@@ -515,7 +542,7 @@ export const useInvoice = () => {
         deadline: order.deadline ? formatDateTime(order.deadline) : null,
       };
     });
-  }, [response]);
+  }, [response, isRepairMode]);
 
   // Get active items for the selected SPK category from backend data
   const activeSpkCategoryItems = useMemo(() => {
@@ -566,6 +593,7 @@ export const useInvoice = () => {
     setSplitAmounts({ cash: 0, transfer: 0, qris: 0 });
     setReceiptTenderedAmount(0);
     setReceiptChangeAmount(0);
+    setRepairPayDate(undefined);
     setIsPayOpen(true);
   };
 
@@ -909,8 +937,16 @@ export const useInvoice = () => {
     setReceiptTenderedAmount(isCashSingle ? payAmount : actualPayAmount);
     setReceiptChangeAmount(calculatedChange);
 
+    if (isRepairMode && !repairPayDate) {
+      toast.error("Input Wajib", "Tanggal & jam pelunasan asli wajib diisi!");
+      return;
+    }
+
     const payload: RepayPaymentInput = {
       payments,
+      ...(isRepairMode && repairPayDate
+        ? { transaction_date: toLocalDateTimeString(repairPayDate) }
+        : {}),
     };
 
     processPaymentMutation.mutate({
@@ -932,6 +968,10 @@ export const useInvoice = () => {
   };
 
   return {
+    // Sementara: data-repair
+    isRepairMode,
+    repairPayDate,
+    setRepairPayDate,
     // Search & Filters
     searchQuery,
     setSearchQuery,

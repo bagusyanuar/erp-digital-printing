@@ -1,5 +1,5 @@
 import type { OrderRepository, OrderParams, ProcessPaymentInput, RepayPaymentInput, RefundOrderInput, CancelOrderInput, OrderReportWidgetsParams, OrderReportWidgetsModel, SalesReportWidgetsParams, SalesReportWidgetsModel, SalesTrendParams, SalesTrendItem, CategorySalesParams, CategorySalesItem, PaymentSalesParams, PaymentSalesItem, ProductSalesParams } from "../../domains/repositories/order.repository";
-import type { SaveDraftOrderInput, DataRepairOrderInput } from "../inputs/order.input";
+import type { SaveDraftOrderInput } from "../inputs/order.input";
 import type { OrderModel, OrderSpkModel, OrderPaymentModel, ProductSalesItemModel } from "../../domains/models/order.model";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
 
@@ -161,15 +161,6 @@ export class CreateDirectOrder {
 
   async execute(input: SaveDraftOrderInput): Promise<OrderModel> {
     return await this.orderRepository.createDirectOrder(input);
-  }
-}
-
-/** Sementara: buat + bayar order backdate (role data-repair). */
-export class CreateDataRepairOrder {
-  constructor(private readonly orderRepository: OrderRepository) {}
-
-  async execute(input: DataRepairOrderInput): Promise<OrderModel> {
-    return await this.orderRepository.createDataRepairOrder(input);
   }
 }
 

@@ -1,7 +1,6 @@
 import type { DraftOrderModel, OrderModel, OrderSpkModel, OrderPaymentModel, ProductSalesItemModel } from "@core/order/domains/models/order.model";
 import type { OrderRepository, OrderParams, ProcessPaymentInput, RepayPaymentInput, RefundOrderInput, CancelOrderInput, OrderReportWidgetsParams, OrderReportWidgetsModel, SalesReportWidgetsParams, SalesReportWidgetsModel, SalesTrendParams, SalesTrendItem, CategorySalesParams, CategorySalesItem, PaymentSalesParams, PaymentSalesItem, ProductSalesParams } from "@core/order/domains/repositories/order.repository";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
-import type { DataRepairOrderInput } from "@core/order/applications/inputs/order.input";
 import { safeApiCall } from "@infrastructure/libs/error";
 import type { HttpClient } from "@erp-digital-printing/http";
 import type { DraftOrderRequest } from "../schemas/order.request";
@@ -89,6 +88,7 @@ export class ApiOrderRepository implements OrderRepository {
           width_m: item.width_m,
           price_per_unit: item.price_per_unit,
         })),
+        ...(input.transaction_date ? { transaction_date: input.transaction_date } : {}),
       };
       await this.http.post("/orders/draft", payload);
     });
@@ -292,17 +292,6 @@ export class ApiOrderRepository implements OrderRepository {
       const order = response.data;
       if (!order) {
         throw new Error("Gagal membuat pesanan langsung.");
-      }
-      return mapOrderResponseToModel(order);
-    });
-  }
-
-  async createDataRepairOrder(input: DataRepairOrderInput): Promise<OrderModel> {
-    return safeApiCall(async () => {
-      const response = await this.http.post<ApiResponse<OrderResponse>>("/orders/data-repair", input);
-      const order = response.data;
-      if (!order) {
-        throw new Error("Gagal menyimpan transaksi data-repair.");
       }
       return mapOrderResponseToModel(order);
     });
