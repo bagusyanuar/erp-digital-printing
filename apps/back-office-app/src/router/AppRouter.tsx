@@ -56,8 +56,14 @@ const router = createBrowserRouter([
             children: [
               // 1. Rute Khusus Administrator & Designer (Tiket Pesanan)
               {
-                element: <RoleGuard allowedRoles={["administrator", "designer"]} />,
+                element: <RoleGuard allowedRoles={["administrator", "designer", "data-repair"]} />,
                 children: [...jobEntryRoutes],
+              },
+
+              // Kasir & Invoice: Administrator, Admin, dan data-repair (sementara, hanya tiket JOB-R)
+              {
+                element: <RoleGuard allowedRoles={["administrator", "admin", "data-repair"]} />,
+                children: [...orderRoutes, ...invoiceRoutes],
               },
 
               // 2. Rute Administrator & Admin (Dashboard, Pesanan Baru, Invoice, Semua Keuangan, Biro, Semua Laporan, Master Produk)
@@ -65,8 +71,6 @@ const router = createBrowserRouter([
                 element: <RoleGuard allowedRoles={["administrator", "admin"]} />,
                 children: [
                   ...dashboardRoutes,
-                  ...orderRoutes,
-                  ...invoiceRoutes,
                   ...expenseRoutes,
                   ...capitalInjectionRoutes,
                   ...capitalWithdrawalRoutes,

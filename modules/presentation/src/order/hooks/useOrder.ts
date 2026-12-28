@@ -8,6 +8,13 @@ import type { OrderModel } from "@core/order/domains/models/order.model";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
 import type { ProcessPaymentInput } from "@core/order/domains/repositories/order.repository";
 import type { RetailProductItem } from "../types/retail.type";
+import { useProfile } from "@presentation/user/hooks/useProfile";
+import { isDataRepair } from "@presentation/shared/utils/role.utils";
+import {
+  REPAIR_JOB_PREFIX,
+  isRepairJobNumber,
+  toLocalDateTimeString,
+} from "@presentation/shared/utils/data-repair.utils";
 
 // Interface Definitions
 export interface OrderItem {
@@ -77,6 +84,12 @@ export const useOrder = () => {
   // Cashier POS only handles PENDING_PAYMENT status orders.
   const mappedStatus = "PENDING_PAYMENT";
 
+  // Sementara: akun data-repair hanya memproses tiket JOB-R (dengan tanggal bayar
+  // asli); kasir biasa tidak melihat tiket JOB-R.
+  const { data: profile } = useProfile();
+  const isRepairMode = isDataRepair(profile?.roles);
+  const repairSearch = isRepairMode ? REPAIR_JOB_PREFIX : undefined;
+
   // Fetch real order data from backend API
   const {
     data: response,
@@ -88,12 +101,14 @@ export const useOrder = () => {
       page: 1,
       limit: 100, // Fetch a larger batch for the cashier queue
       status: mappedStatus,
+      search: repairSearch,
     }),
     queryFn: () =>
       getOrdersUseCase.execute({
         page: 1,
         limit: 100,
         status: mappedStatus,
+        search: repairSearch,
       }),
     staleTime: 5000,
     gcTime: 15_000,
@@ -102,7 +117,13 @@ export const useOrder = () => {
 
   // Purely computed all orders combining remote data & local overrides
   const allRemoteOrders = useMemo((): OrderTransaction[] => {
-    return (response?.data ?? []).map((order): OrderTransaction => {
+    return (response?.data ?? [])
+      .filter((order) =>
+        isRepairMode
+          ? isRepairJobNumber(order.job_number)
+          : !isRepairJobNumber(order.job_number),
+      )
+      .map((order): OrderTransaction => {
       const override = localOverrides[order.id];
 
       // An order is classified as RETAIL if it has items and ALL items belong to non-production categories
@@ -199,7 +220,7 @@ export const useOrder = () => {
 
       return baseOrder;
     });
-  }, [response, localOverrides]);
+  }, [response, localOverrides, isRepairMode]);
 
   // Production queue transactions
   const productionTransactions = useMemo((): OrderTransaction[] => {
@@ -239,6 +260,24 @@ export const useOrder = () => {
   const activeOrder = useMemo(() => {
     return allTransactions.find((t) => t.id === selectedOrderId) || null;
   }, [allTransactions, selectedOrderId]);
+
+  // Sementara (data-repair): tanggal bayar asli, default = tanggal tiket
+  const [repairPayDateOverride, setRepairPayDateOverride] = useState<{
+    orderId: string;
+    date: Date | undefined;
+  } | null>(null);
+  const repairPayDate: Date | undefined = !activeOrder
+    ? undefined
+    : repairPayDateOverride?.orderId === activeOrder.id
+      ? repairPayDateOverride.date
+      : activeOrder.createdAt
+        ? new Date(activeOrder.createdAt)
+        : undefined;
+  const setRepairPayDate = (date: Date | undefined) => {
+    if (activeOrder) setRepairPayDateOverride({ orderId: activeOrder.id, date });
+  };
+  const repairTicketDate =
+    activeOrder?.createdAt ? new Date(activeOrder.createdAt) : undefined;
 
   // Calculations for checkout panel
   const subtotal = useMemo(() => {
@@ -722,6 +761,10 @@ export const useOrder = () => {
   // Process payment for both Production and Retail orders in BE
   const handleProcessPayment = () => {
     if (!activeOrder) return;
+    if (isRepairMode && !repairPayDate) {
+      toast.error("Input Wajib", "Tanggal & jam bayar asli wajib diisi!");
+      return;
+    }
 
     const rawSingleAmount = singleAmount === null ? grandTotal : singleAmount;
     const netSingleAmount =
@@ -751,6 +794,9 @@ export const useOrder = () => {
         id: it.id,
         price_per_unit: it.pricePerUnit,
       })),
+      ...(isRepairMode && repairPayDate
+        ? { transaction_date: toLocalDateTimeString(repairPayDate) }
+        : {}),
     };
 
     processPaymentMutation.mutate({
@@ -760,6 +806,10 @@ export const useOrder = () => {
   };
 
   return {
+    isRepairMode,
+    repairPayDate,
+    setRepairPayDate,
+    repairTicketDate,
     localOverrides,
     setLocalOverrides,
     selectedOrderId,

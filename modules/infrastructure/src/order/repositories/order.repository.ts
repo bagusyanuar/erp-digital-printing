@@ -88,6 +88,7 @@ export class ApiOrderRepository implements OrderRepository {
           width_m: item.width_m,
           price_per_unit: item.price_per_unit,
         })),
+        ...(input.transaction_date ? { transaction_date: input.transaction_date } : {}),
       };
       await this.http.post("/orders/draft", payload);
     });

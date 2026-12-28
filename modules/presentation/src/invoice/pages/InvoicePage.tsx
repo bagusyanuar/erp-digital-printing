@@ -2,6 +2,7 @@ import React from "react";
 import html2canvas from "html2canvas-pro";
 import { Button } from "@erp-digital-printing/ui/Button";
 import { TextField } from "@erp-digital-printing/ui/TextField";
+import { DateTimePicker } from "@erp-digital-printing/ui/DateTimePicker";
 import { Card, CardContent } from "@erp-digital-printing/ui/Card";
 import { Dialog } from "@erp-digital-printing/ui/Dialog";
 import { TablePagination } from "@erp-digital-printing/ui/Table";
@@ -181,6 +182,9 @@ const InvoicePage = () => {
     formatCurrency,
     formatDateTime,
     profile,
+    isRepairMode,
+    repairPayDate,
+    setRepairPayDate,
   } = useInvoice();
 
   const currentCashierName =
@@ -1380,6 +1384,24 @@ const InvoicePage = () => {
                 <span className="leading-snug text-[11px] font-semibold">
                   Nota ini memiliki riwayat refund sebagian sebesar{" "}
                   <strong>{formatCurrency(selectedInvoice.refundAmount || 0)}</strong>. Sisa tagihan telah disesuaikan otomatis untuk pelunasan lanjutan.
+                </span>
+              </div>
+            )}
+
+            {/* Sementara: Tanggal & Jam Pelunasan Asli (akun data-repair) */}
+            {isRepairMode && (
+              <div className="space-y-1.5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                <span className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400 block">
+                  Tanggal & Jam Pelunasan Asli *
+                </span>
+                <DateTimePicker
+                  value={repairPayDate}
+                  onChange={setRepairPayDate}
+                  placeholder="Pilih tanggal & jam pelunasan..."
+                  maxDate={new Date()}
+                />
+                <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-semibold block">
+                  Tidak boleh sebelum tanggal invoice; boleh sampai hari ini.
                 </span>
               </div>
             )}

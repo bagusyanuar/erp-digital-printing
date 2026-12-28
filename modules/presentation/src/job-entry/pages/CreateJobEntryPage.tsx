@@ -51,6 +51,13 @@ import { useResellerDI } from "@presentation/reseller/hooks/useResellerDI";
 import { resellerKeys } from "@infrastructure/reseller/keys";
 import { useDebounce } from "../../shared/hooks/useDebounce";
 import type { SaveDraftOrderInput } from "@core/order/applications/inputs/order.input";
+import { useProfile } from "@presentation/user/hooks/useProfile";
+import { isDataRepair } from "@presentation/shared/utils/role.utils";
+import {
+  DATA_REPAIR_TICKET_MIN,
+  DATA_REPAIR_TICKET_MAX,
+  toLocalDateTimeString,
+} from "@presentation/shared/utils/data-repair.utils";
 import type { AppError } from "@core/shared/errors/domain.error";
 
 interface JobItem {
@@ -70,6 +77,13 @@ const CreateJobEntryPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("edit");
+
+  // Sementara: akun data-repair membuat tiket JOB-R bertanggal mundur
+  const { data: profile } = useProfile();
+  const isRepairMode = isDataRepair(profile?.roles);
+  const [transactionDate, setTransactionDate] = useState<Date | undefined>(
+    undefined,
+  );
 
   // Fetch Categories, Products, and Order usecases from DI
   const { getCategoriesUseCase } = useCategoryDI();
@@ -548,6 +562,13 @@ const CreateJobEntryPage = () => {
       );
       return;
     }
+    if (isRepairMode && !editId && !transactionDate) {
+      toast.error(
+        "Input Wajib",
+        "Tanggal & jam transaksi asli wajib diisi (14-17 Des 2026)!",
+      );
+      return;
+    }
 
     const payload = {
       designer_id: "4f2411ec-ef69-476f-9549-85de0fa097ab", // Hardcoded Administrator UUID
@@ -569,6 +590,9 @@ const CreateJobEntryPage = () => {
         length_m: item.length_m,
         width_m: item.uom === "m_lari" ? 1 : item.width_m,
       })),
+      ...(isRepairMode && !editId && transactionDate
+        ? { transaction_date: toLocalDateTimeString(transactionDate) }
+        : {}),
     };
 
     saveDraftMutation.mutate(payload);
@@ -624,7 +648,9 @@ const CreateJobEntryPage = () => {
           <p className="text-muted-foreground font-semibold text-xs mt-0.5">
             {editId
               ? "Ubah detail informasi pelanggan atau item cetakan aktif."
-              : "Desainer: Input parameter teknis & file cetak pelanggan (harga diproses kasir)."}
+              : isRepairMode
+                ? "Data repair: input ulang tiket 14-17 Des 2026 sesuai catatan owner (nomor tiket JOB-R, harga diproses kasir)."
+                : "Desainer: Input parameter teknis & file cetak pelanggan (harga diproses kasir)."}
           </p>
         </div>
       </div>
@@ -966,6 +992,32 @@ const CreateJobEntryPage = () => {
               </p>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
+              {/* Sementara: Tanggal & Jam Transaksi Asli (akun data-repair) */}
+              {isRepairMode && !editId && (
+                <div className="space-y-1.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                  <Typography
+                    variant="small"
+                    weight="bold"
+                    className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1.5"
+                  >
+                    <LuClock size={14} />
+                    Tanggal & Jam Transaksi Asli{" "}
+                    <span className="text-rose-500">*</span>
+                    <span className="text-[10px] font-normal">
+                      (14-17 Des 2026, jam boleh perkiraan)
+                    </span>
+                  </Typography>
+                  <DateTimePicker
+                    value={transactionDate}
+                    onChange={setTransactionDate}
+                    placeholder="Pilih tanggal & jam transaksi..."
+                    minDate={DATA_REPAIR_TICKET_MIN}
+                    maxDate={DATA_REPAIR_TICKET_MAX}
+                    isClearable
+                  />
+                </div>
+              )}
+
               {/* Tipe Pelanggan (Chips) */}
               <div className="space-y-2">
                 <Typography

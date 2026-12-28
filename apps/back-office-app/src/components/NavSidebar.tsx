@@ -52,6 +52,7 @@ import {
   isAdministrator,
   isAdmin,
   isOnlyDesigner,
+  isDataRepair,
 } from "@presentation/shared/utils/role.utils";
 import type { UserModel } from "@core/user/domains/models/user.model";
 import type { ChangeUserPasswordInput } from "@core/user/domains/repositories/user.repository";
@@ -62,9 +63,11 @@ export const NavSidebar = () => {
   const { data: userProfile, isLoading } = useProfile();
   const roles = userProfile?.roles;
   const canAccessDashboard = isAdministrator(roles) || isAdmin(roles);
-  const canAccessTiketPesanan = isAdministrator(roles) || isOnlyDesigner(roles);
-  const canAccessPesananBaru = isAdministrator(roles) || isAdmin(roles);
-  const canAccessInvoice = isAdministrator(roles) || isAdmin(roles);
+  // Sementara: data-repair memakai Tiket Pesanan, Kasir, dan Invoice (hanya JOB-R)
+  const dataRepair = isDataRepair(roles);
+  const canAccessTiketPesanan = isAdministrator(roles) || isOnlyDesigner(roles) || dataRepair;
+  const canAccessPesananBaru = isAdministrator(roles) || isAdmin(roles) || dataRepair;
+  const canAccessInvoice = isAdministrator(roles) || isAdmin(roles) || dataRepair;
   const canAccessKeuangan = isAdministrator(roles) || isAdmin(roles);
   const canAccessMasterData = isAdministrator(roles) || isAdmin(roles);
   const canAccessMasterOther = isAdministrator(roles);

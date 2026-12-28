@@ -34,10 +34,14 @@ export interface ProcessPaymentInput {
   customer_phone: string;
   payments: PaymentItemInput[];
   items?: PaymentProcessItemPriceInput[];
+  /** Sementara (data-repair): waktu bayar asli, "YYYY-MM-DDTHH:mm" WIB. */
+  transaction_date?: string;
 }
 
 export interface RepayPaymentInput {
   payments: PaymentItemInput[];
+  /** Sementara (data-repair): waktu pelunasan asli, "YYYY-MM-DDTHH:mm" WIB. */
+  transaction_date?: string;
 }
 
 export interface RefundOrderInput {
