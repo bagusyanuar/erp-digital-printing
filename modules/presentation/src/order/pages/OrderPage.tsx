@@ -130,6 +130,14 @@ const OrderPage = () => {
 
   // Intercept payment click: if tempo/piutang, open reseller credit limit dialog first
   const handlePaymentSubmit = () => {
+    // Metode bayar wajib dipilih manual (tidak ada default CASH)
+    if (!isSplitPayment && !paymentMethod) {
+      toast.error(
+        "Metode Pembayaran Belum Dipilih",
+        "Pilih metode pembayaran: Cash, Transfer, QRIS, atau Piutang.",
+      );
+      return;
+    }
     const isTempo = paymentMethod === "PIUTANG" || remainingAmount > 0;
     if (isTempo) {
       setIsCreditLimitDialogOpen(true);
@@ -835,7 +843,12 @@ const OrderPage = () => {
                         {/* Normal / Single Payment Mode */}
                         <div className="space-y-2.5">
                           <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block">
-                            Metode Pembayaran
+                            Metode Pembayaran{" "}
+                            {!paymentMethod && (
+                              <span className="text-rose-500 normal-case tracking-normal">
+                                (wajib dipilih)
+                              </span>
+                            )}
                           </span>
                           <div className="grid grid-cols-4 gap-2">
                             {["CASH", "TRANSFER", "QRIS", "PIUTANG"].map(
@@ -2070,7 +2083,7 @@ const OrderPage = () => {
           setIsCreditLimitDialogOpen(false);
           setSingleAmount(null);
           if (paymentMethod === "PIUTANG") {
-            setPaymentMethod("CASH");
+            setPaymentMethod("");
           }
           if (isSplitPayment) {
             setSplitAmounts({ cash: grandTotal, transfer: 0, qris: 0 });

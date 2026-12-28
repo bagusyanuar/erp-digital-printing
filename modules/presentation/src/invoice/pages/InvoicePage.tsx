@@ -856,7 +856,7 @@ const InvoicePage = () => {
                                       onClick={() => {
                                         setSelectedInvoice(inv);
                                         setRefundAmount(inv.amountPaid);
-                                        setRefundMethod("cash");
+                                        setRefundMethod("");
                                         setRefundReason("");
                                         setIsRefundOpen(true);
                                       }}
@@ -1487,7 +1487,12 @@ const InvoicePage = () => {
                 {/* Payment Method chips */}
                 <div className="space-y-2 animate-in fade-in duration-200">
                   <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block">
-                    Metode Pembayaran
+                    Metode Pembayaran{" "}
+                    {!payMethod && (
+                      <span className="text-rose-500 normal-case tracking-normal">
+                        (wajib dipilih)
+                      </span>
+                    )}
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {["CASH", "TRANSFER", "QRIS"].map((method) => {
@@ -2746,13 +2751,21 @@ const InvoicePage = () => {
                 {/* Metode Refund */}
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block">
-                    Metode Refund
+                    Metode Refund{" "}
+                    {!refundMethod && (
+                      <span className="text-rose-500 normal-case tracking-normal">
+                        (wajib dipilih)
+                      </span>
+                    )}
                   </label>
                   <select
                     value={refundMethod}
                     onChange={(e) => setRefundMethod(e.target.value)}
                     className="w-full h-11 px-3 rounded-2xl border border-border/80 bg-background text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-foreground"
                   >
+                    <option value="" disabled>
+                      -- Pilih metode refund --
+                    </option>
                     <option value="cash">Tunai / Cash</option>
                     <option value="transfer">Transfer Bank</option>
                     <option value="qris">QRIS</option>

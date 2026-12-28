@@ -243,7 +243,9 @@ export const useOrder = () => {
   }, [activeTab, productionTransactions, retailOrders]);
 
   // Payment UI states
-  const [paymentMethod, setPaymentMethod] = useState<string>("CASH");
+  // Kosong = belum dipilih. Kasir wajib memilih metode sendiri (sebelumnya
+  // default CASH dan sering terlewat sehingga salah tercatat sebagai cash).
+  const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [isSplitPayment, setIsSplitPayment] = useState<boolean>(false);
   const [splitAmounts, setSplitAmounts] = useState<{
     cash: number;
@@ -434,6 +436,7 @@ export const useOrder = () => {
       refetch();
       setActiveTab("PRODUCTION");
       setSelectedOrderId(mergedOrder.id);
+      setPaymentMethod("");
       toast.success(
         "Berhasil Digabungkan",
         `Nota ritel berhasil digabungkan ke tiket ${mergedOrder.job_number}.`,
@@ -477,6 +480,7 @@ export const useOrder = () => {
       refetch();
       setActiveTab("RETAIL");
       setSelectedOrderId(newOrder.id);
+      setPaymentMethod("");
       toast.success(
         "Nota Ritel Dibuat",
         `Transaksi ${newOrder.job_number} berhasil dibuat & siap checkout.`,
@@ -582,7 +586,7 @@ export const useOrder = () => {
 
   const handleSelectOrder = (orderId: string) => {
     setSelectedOrderId(orderId);
-    setPaymentMethod("CASH");
+    setPaymentMethod("");
     setIsSplitPayment(false);
     setSplitAmounts({ cash: 0, transfer: 0, qris: 0 });
     setSingleAmount(null);
@@ -761,6 +765,13 @@ export const useOrder = () => {
   // Process payment for both Production and Retail orders in BE
   const handleProcessPayment = () => {
     if (!activeOrder) return;
+    if (!isSplitPayment && !paymentMethod) {
+      toast.error(
+        "Metode Pembayaran Belum Dipilih",
+        "Pilih metode pembayaran: Cash, Transfer, QRIS, atau Piutang.",
+      );
+      return;
+    }
     if (isRepairMode && !repairPayDate) {
       toast.error("Input Wajib", "Tanggal & jam bayar asli wajib diisi!");
       return;
