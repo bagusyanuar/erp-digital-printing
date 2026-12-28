@@ -240,7 +240,9 @@ export const useInvoice = () => {
 
   // Quick Payment form states
   const [payAmount, setPayAmount] = useState<number>(0);
-  const [payMethod, setPayMethod] = useState<string>("CASH");
+  // Kosong = belum dipilih; metode pelunasan & refund wajib dipilih manual
+  // (sebelumnya default cash dan sering terlewat).
+  const [payMethod, setPayMethod] = useState<string>("");
   const [isSplitPayment, setIsSplitPayment] = useState<boolean>(false);
   const [splitAmounts, setSplitAmounts] = useState<{
     cash: number;
@@ -254,7 +256,7 @@ export const useInvoice = () => {
 
   // Refund form states
   const [refundAmount, setRefundAmount] = useState<number>(0);
-  const [refundMethod, setRefundMethod] = useState<string>("cash");
+  const [refundMethod, setRefundMethod] = useState<string>("");
   const [refundReason, setRefundReason] = useState<string>("");
 
   // Cancel form states & Dialog flags
@@ -588,7 +590,7 @@ export const useInvoice = () => {
   const handleOpenPay = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
     setPayAmount(invoice.remainingDebt);
-    setPayMethod("CASH");
+    setPayMethod("");
     setIsSplitPayment(false);
     setSplitAmounts({ cash: 0, transfer: 0, qris: 0 });
     setReceiptTenderedAmount(0);
@@ -651,6 +653,14 @@ export const useInvoice = () => {
       toast.error(
         "Akses Ditolak",
         "Hanya administrator yang diizinkan untuk melakukan refund invoice.",
+      );
+      return;
+    }
+
+    if (!refundMethod) {
+      toast.error(
+        "Metode Refund Belum Dipilih",
+        "Pilih metode refund: Cash, Transfer, atau QRIS.",
       );
       return;
     }
@@ -857,7 +867,7 @@ export const useInvoice = () => {
     if (!selectedInvoice) return;
     setIsCancelPaidWarningOpen(false);
     setRefundAmount(selectedInvoice.amountPaid);
-    setRefundMethod("cash");
+    setRefundMethod("");
     setRefundReason("");
     setIsRefundOpen(true);
   };
@@ -886,6 +896,14 @@ export const useInvoice = () => {
 
   const handleProcessPayment = () => {
     if (!selectedInvoice) return;
+
+    if (!isSplitPayment && !payMethod) {
+      toast.error(
+        "Metode Pembayaran Belum Dipilih",
+        "Pilih metode pembayaran: Cash, Transfer, atau QRIS.",
+      );
+      return;
+    }
 
     const isCashSingle = !isSplitPayment && payMethod === "CASH";
     const actualPayAmount = isCashSingle
