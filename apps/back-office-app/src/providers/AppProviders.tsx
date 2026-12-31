@@ -14,6 +14,12 @@ const brandingDefaults: BrandingDefaults = {
   name: "MADE",
   tagline: "Digital Printing ERP",
   receiptName: "MADE DIGITAL PRINTING",
+  receiptLines: [
+    "INDOOR - OUTDOOR - A3+ - DTF - SPANDUK KAIN",
+    "Jl. Kali Sindang, Jagalan, Jebres - Solo",
+    "Buka : 08.00 (Pagi) - 01.00 (Malam)",
+    "WA. 082134305050",
+  ],
   fallbackLogoUrl: brandLogo,
 };
 

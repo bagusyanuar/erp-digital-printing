@@ -40,6 +40,9 @@ import { CreateRetailOrderDialog } from "../components/CreateRetailOrderDialog";
 import { MergeToProductionTicketDialog } from "../components/MergeToProductionTicketDialog";
 import { ResellerCreditLimitDialog } from "../components/ResellerCreditLimitDialog";
 import { DateTimePicker } from "@erp-digital-printing/ui/DateTimePicker";
+import { useBranding } from "../../shared/branding/useBranding";
+import { buildReceiptHeaderRaw } from "../../shared/branding/branding";
+import { ReceiptHeader } from "../../shared/branding/ReceiptHeader";
 
 const formatCurrency = (val: number) => {
   return new Intl.NumberFormat("id-ID", {
@@ -50,6 +53,7 @@ const formatCurrency = (val: number) => {
 };
 
 const OrderPage = () => {
+  const branding = useBranding();
   const { data: profile } = useProfile();
   const {
     setLocalOverrides,
@@ -1481,20 +1485,16 @@ const OrderPage = () => {
               className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto flex-1 min-h-0 shadow-inner"
             >
               <div className="text-center space-y-1 pb-4 border-b border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center">
-                <span className="font-bold text-sm block">
-                  MADE DIGITAL PRINTING
-                </span>
-                {isTemporaryReceipt && (
-                  <span className="inline-block bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold px-2 py-0.5 rounded text-[9px] uppercase tracking-wider my-1">
-                    NOTA SEMENTARA (DRAFT)
-                  </span>
-                )}
-                <span className="block text-[10px] text-muted-foreground">
-                  Jl. Kali Sindang, Jagalan, Jebres - Solo
-                </span>
-                <span className="block text-[10px] text-muted-foreground">
-                  WA. 082134305050
-                </span>
+                <ReceiptHeader
+                  lineClassName="text-muted-foreground"
+                  afterTitle={
+                    isTemporaryReceipt && (
+                      <span className="inline-block bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold px-2 py-0.5 rounded text-[9px] uppercase tracking-wider my-1">
+                        NOTA SEMENTARA (DRAFT)
+                      </span>
+                    )
+                  }
+                />
               </div>
 
               {/* Receipt metadata */}
@@ -1702,11 +1702,7 @@ const OrderPage = () => {
                   // ESC/POS Command: Print NV Bit Image #1 (normal mode)
                   rawData += "\x1c\x70\x01\x00\n";
 
-                  rawData += "            MADE DIGITAL PRINTING           \n";
-                  rawData += " INDOOR - OUTDOOR - A3+ - DTF - SPANDUK KAIN \n";
-                  rawData += "   Jl. Kali Sindang, Jagalan, Jebres - Solo  \n";
-                  rawData += "     Buka : 08.00 (Pagi) - 01.00 (Malam)     \n";
-                  rawData += "               WA. 082134305050              \n";
+                  rawData += buildReceiptHeaderRaw(branding);
 
                   if (isTemporaryReceipt) {
                     rawData +=
@@ -2144,20 +2140,16 @@ const OrderPage = () => {
         {lastCompletedOrder && (
           <div>
             <div className="text-center space-y-1 pb-4 border-b border-dashed border-gray-400">
-              <span className="font-bold text-sm block">
-                MADE DIGITAL PRINTING
-              </span>
-              {isTemporaryReceipt && (
-                <span className="inline-block bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[9px] uppercase tracking-wider my-1">
-                  NOTA SEMENTARA (DRAFT)
-                </span>
-              )}
-              <span className="block text-[10px] text-gray-600">
-                Jl. Kali Sindang, Jagalan, Jebres - Solo
-              </span>
-              <span className="block text-[10px] text-gray-600">
-                WA. 082134305050
-              </span>
+              <ReceiptHeader
+                lineClassName="text-gray-600"
+                afterTitle={
+                  isTemporaryReceipt && (
+                    <span className="inline-block bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[9px] uppercase tracking-wider my-1">
+                      NOTA SEMENTARA (DRAFT)
+                    </span>
+                  )
+                }
+              />
             </div>
 
             {/* Receipt metadata */}
