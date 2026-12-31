@@ -4,6 +4,7 @@ import {
   GetSettledReceivables,
   GetCustomerReceivableSummary,
   PayCustomerInvoice,
+  ExportReceivables,
 } from "@core/receivable/applications/usecases/receivable.usecase";
 import { ApiReceivableRepository } from "../repositories/receivable.repository";
 
@@ -25,4 +26,9 @@ export function getCustomerReceivableSummaryUseCase(http: HttpClient): GetCustom
 export function payCustomerInvoiceUseCase(http: HttpClient): PayCustomerInvoice {
   const repository = new ApiReceivableRepository(http);
   return new PayCustomerInvoice(repository);
+}
+
+export function exportReceivablesUseCase(http: HttpClient): ExportReceivables {
+  const repository = new ApiReceivableRepository(http);
+  return new ExportReceivables(repository);
 }

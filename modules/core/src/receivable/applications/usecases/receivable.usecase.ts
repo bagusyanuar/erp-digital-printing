@@ -9,6 +9,8 @@ import type {
   CustomerReceivableParams,
   SettledReceivableParams,
   PayCustomerInvoiceInput,
+  ExportReceivableParams,
+  ExportReceivableResult,
 } from "../inputs/receivable.input";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
 
@@ -47,5 +49,13 @@ export class PayCustomerInvoice {
     input: PayCustomerInvoiceInput,
   ): Promise<{ customer: CustomerReceivableModel; invoice: ReceivableInvoiceItemModel }> {
     return await this.receivableRepository.payCustomerInvoice(input);
+  }
+}
+
+export class ExportReceivables {
+  constructor(private readonly receivableRepository: ReceivableRepository) {}
+
+  async execute(params: ExportReceivableParams): Promise<ExportReceivableResult> {
+    return await this.receivableRepository.exportExcel(params);
   }
 }

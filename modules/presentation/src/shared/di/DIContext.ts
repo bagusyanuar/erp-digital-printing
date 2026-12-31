@@ -32,6 +32,7 @@ import type {
   GetSettledReceivables,
   GetCustomerReceivableSummary,
   PayCustomerInvoice,
+  ExportReceivables,
 } from "@core/receivable/applications/usecases/receivable.usecase";
 import type {
   GetVendorPayables,
@@ -57,6 +58,7 @@ export interface ReceivableUseCases {
   getSettledReceivablesUseCase: GetSettledReceivables;
   getCustomerReceivableSummaryUseCase: GetCustomerReceivableSummary;
   payCustomerInvoiceUseCase: PayCustomerInvoice;
+  exportReceivablesUseCase: ExportReceivables;
 }
 
 export interface ReportUseCases {
