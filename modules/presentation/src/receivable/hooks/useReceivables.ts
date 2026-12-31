@@ -5,6 +5,7 @@ import type {
   CustomerReceivableParams,
   SettledReceivableParams,
   PayCustomerInvoiceInput,
+  ExportReceivableParams,
 } from "@core/receivable/applications/inputs/receivable.input";
 import type {
   CustomerReceivableModel,
@@ -14,6 +15,7 @@ import type {
 } from "@core/receivable/domains/models/receivable.model";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
 import { toast } from "@erp-digital-printing/ui/Toast";
+import { downloadBlob } from "@presentation/shared/utils/download.utils";
 
 export function useCustomerReceivablesList(params: CustomerReceivableParams) {
   const { getCustomerReceivablesUseCase } = useReceivableDI();
@@ -65,6 +67,34 @@ export function usePayCustomerInvoice() {
     },
     onError: (error) => {
       toast.error(error.message || "Gagal memproses pembayaran nota piutang");
+    },
+  });
+}
+
+/** Export Excel piutang sesuai tab & filter yang sedang aktif, lalu langsung diunduh. */
+export function useExportReceivables() {
+  const { exportReceivablesUseCase } = useReceivableDI();
+
+  return useMutation<void, Error, ExportReceivableParams>({
+    mutationFn: async (params) => {
+      const result = await exportReceivablesUseCase.execute(params);
+      const prefix = params.tab === "HISTORY" ? "Piutang_Lunas" : "Piutang_Aktif";
+      const range =
+        params.startDate && params.endDate
+          ? `_${params.startDate.replace(/-/g, "")}_${params.endDate.replace(/-/g, "")}`
+          : "";
+      downloadBlob(result.blob, result.filename || `${prefix}${range}.xlsx`);
+    },
+    onSuccess: (_data, params) => {
+      toast.success(
+        "Berhasil Export",
+        params.tab === "HISTORY"
+          ? "Riwayat piutang lunas berhasil diunduh."
+          : "Rekap piutang aktif berhasil diunduh.",
+      );
+    },
+    onError: (error) => {
+      toast.error("Gagal Export", error.message || "Terjadi kesalahan saat mengekspor piutang.");
     },
   });
 }

@@ -18,6 +18,7 @@ import {
   getSettledReceivablesUseCase,
   getCustomerReceivableSummaryUseCase,
   payCustomerInvoiceUseCase,
+  exportReceivablesUseCase,
 } from "@infrastructure/receivable/containers/receivable.container";
 import {
   getVendorPayablesUseCase,
@@ -192,6 +193,7 @@ export function createAppContainer(): AppContainer {
       getSettledReceivablesUseCase: getSettledReceivablesUseCase(httpClient),
       getCustomerReceivableSummaryUseCase: getCustomerReceivableSummaryUseCase(httpClient),
       payCustomerInvoiceUseCase: payCustomerInvoiceUseCase(httpClient),
+      exportReceivablesUseCase: exportReceivablesUseCase(httpClient),
     },
     payable: {
       getVendorPayablesUseCase: getVendorPayablesUseCase(httpClient),

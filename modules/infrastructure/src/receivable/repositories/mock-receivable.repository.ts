@@ -9,6 +9,8 @@ import type {
   CustomerReceivableParams,
   SettledReceivableParams,
   PayCustomerInvoiceInput,
+  ExportReceivableParams,
+  ExportReceivableResult,
 } from "@core/receivable/applications/inputs/receivable.input";
 import type { ReceivableRepository } from "@core/receivable/domains/repositories/receivable.repository";
 
@@ -654,6 +656,10 @@ export class MockReceivableRepository implements ReceivableRepository {
       totalSettledReceivable,
       activeCustomerCount: activeList.length,
     };
+  }
+
+  async exportExcel(_params: ExportReceivableParams): Promise<ExportReceivableResult> {
+    throw new Error("Export Excel tidak tersedia di mock repository");
   }
 
   async payCustomerInvoice(

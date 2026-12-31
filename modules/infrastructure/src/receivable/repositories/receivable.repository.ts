@@ -11,6 +11,8 @@ import type {
   CustomerReceivableParams,
   SettledReceivableParams,
   PayCustomerInvoiceInput,
+  ExportReceivableParams,
+  ExportReceivableResult,
 } from "@core/receivable/applications/inputs/receivable.input";
 import type { PaginatedResponse } from "@core/shared/api/pagination";
 import { safeApiCall } from "@infrastructure/libs/error";
@@ -77,6 +79,28 @@ export class ApiReceivableRepository implements ReceivableRepository {
         "/customer-receivables/summary",
       );
       return mapSummaryResponseToModel(response.data);
+    });
+  }
+
+  async exportExcel(params: ExportReceivableParams): Promise<ExportReceivableResult> {
+    return safeApiCall(async () => {
+      const query: Record<string, string | undefined> = {
+        tab: params.tab === "HISTORY" ? "history" : "active",
+        search: params.search || undefined,
+        status: params.tab === "ACTIVE" ? params.status : undefined,
+        start_date: params.startDate,
+        end_date: params.endDate,
+      };
+
+      const response = await this.http.getInstance().get<Blob>(
+        "/customer-receivables/export",
+        { params: query, responseType: "blob" },
+      );
+
+      const disposition = response.headers["content-disposition"] as string | undefined;
+      const filename = disposition?.match(/filename=(?:["']?)(.*?)(?:["']?)(?:;|$)/)?.[1];
+
+      return { blob: response.data, filename: filename || undefined };
     });
   }
 

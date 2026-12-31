@@ -18,6 +18,7 @@ import {
   useSettledReceivablesList,
   useCustomerReceivableSummary,
   usePayCustomerInvoice,
+  useExportReceivables,
 } from "../hooks/useReceivables";
 import { ReceivableSummaryWidgets } from "../components/ReceivableSummaryWidgets";
 import { CustomerReceivableTable } from "../components/CustomerReceivableTable";
@@ -108,6 +109,18 @@ const ReceivablePage: React.FC = () => {
 
   // Mutations
   const payMutation = usePayCustomerInvoice();
+  const exportMutation = useExportReceivables();
+
+  // Export mengikuti tab & filter yang sedang aktif (tanpa paginasi).
+  const handleExport = () => {
+    if (activeTab === "ACTIVE") {
+      const { search, status, startDate, endDate } = activeQueryParams;
+      exportMutation.mutate({ tab: "ACTIVE", search, status, startDate, endDate });
+    } else {
+      const { search, startDate, endDate } = historyQueryParams;
+      exportMutation.mutate({ tab: "HISTORY", search, startDate, endDate });
+    }
+  };
 
   const handleSelectCustomer = (customer: CustomerReceivableModel) => {
     setSelectedCustomer(customer);
@@ -190,11 +203,12 @@ const ReceivablePage: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => alert("Fitur Export Excel segera hadir di update berikutnya, Bosku!")}
+            onClick={handleExport}
+            disabled={exportMutation.isPending}
             className="rounded-xl font-bold text-xs flex items-center gap-1.5 h-10 border-border/60 hover:bg-muted"
           >
-            <LuFileSpreadsheet size={16} />
-            Export Rekapitulasi
+            <LuFileSpreadsheet size={16} className="text-emerald-600" />
+            {exportMutation.isPending ? "Mengekspor..." : "Export Rekapitulasi"}
           </Button>
         </div>
       </div>

@@ -9,6 +9,8 @@ import type {
   CustomerReceivableParams,
   SettledReceivableParams,
   PayCustomerInvoiceInput,
+  ExportReceivableParams,
+  ExportReceivableResult,
 } from "../../applications/inputs/receivable.input";
 
 export interface ReceivableRepository {
@@ -22,4 +24,5 @@ export interface ReceivableRepository {
   payCustomerInvoice(
     input: PayCustomerInvoiceInput,
   ): Promise<{ customer: CustomerReceivableModel; invoice: ReceivableInvoiceItemModel }>;
+  exportExcel(params: ExportReceivableParams): Promise<ExportReceivableResult>;
 }

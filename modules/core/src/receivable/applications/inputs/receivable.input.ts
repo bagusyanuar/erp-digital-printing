@@ -18,6 +18,21 @@ export interface SettledReceivableParams extends PaginationParams {
   endDate?: string;
 }
 
+/** Export Excel mengikuti tab & filter yang sedang aktif di halaman piutang. */
+export interface ExportReceivableParams {
+  tab: ReceivableTabType;
+  search?: string;
+  /** Hanya untuk tab ACTIVE. */
+  status?: CustomerReceivableStatusFilter;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface ExportReceivableResult {
+  blob: Blob;
+  filename?: string;
+}
+
 export interface PaymentSplitItem {
   paymentMethod: "cash" | "transfer" | "qris";
   amount: number;
