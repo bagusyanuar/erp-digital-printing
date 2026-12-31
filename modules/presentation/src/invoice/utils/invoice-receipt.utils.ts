@@ -1,7 +1,10 @@
 import type { Invoice } from "../hooks/useInvoice";
 import type { SpkItemModel } from "@core/order/domains/models/order.model";
+import { buildReceiptHeaderRaw, type Branding } from "../../shared/branding/branding";
 
 export interface InvoiceReceiptOptions {
+  /** Judul + baris header nota tenant (dari useBranding). */
+  header: Pick<Branding, "receiptName" | "receiptLines">;
   cashierName?: string;
   deadline?: string | null;
   memo?: string | null;
@@ -37,9 +40,9 @@ export const formatLine = (
 
 export const generateInvoiceReceiptRawData = (
   invoice: Invoice,
-  options: InvoiceReceiptOptions = {},
+  options: InvoiceReceiptOptions,
 ): string => {
-  const { cashierName = "Sistem", deadline, memo, charWidth = 48 } = options;
+  const { header, cashierName = "Sistem", deadline, memo, charWidth = 48 } = options;
 
   // ESC/POS Command: Center Align
   let rawData = "\x1b\x61\x01";
@@ -47,11 +50,7 @@ export const generateInvoiceReceiptRawData = (
   // ESC/POS Command: Print NV Bit Image #1 (normal mode)
   rawData += "\x1c\x70\x01\x00\n";
 
-  rawData += "            MADE DIGITAL PRINTING           \n";
-  rawData += " INDOOR - OUTDOOR - A3+ - DTF - SPANDUK KAIN \n";
-  rawData += "   Jl. Kali Sindang, Jagalan, Jebres - Solo  \n";
-  rawData += "     Buka : 08.00 (Pagi) - 01.00 (Malam)     \n";
-  rawData += "               WA. 082134305050              \n";
+  rawData += buildReceiptHeaderRaw(header);
 
   // ESC/POS Command: Left Align
   rawData += "\x1b\x61\x00";

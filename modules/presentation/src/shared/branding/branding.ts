@@ -17,6 +17,8 @@ export interface Branding {
   tagline: string;
   /** Judul header nota (sementara, sebelum receipt_settings dari BE). */
   receiptName: string;
+  /** Baris di bawah judul nota: layanan, alamat, jam buka, WA (sementara, sebelum receipt_settings). */
+  receiptLines: string[];
   /** URL logo tenant. */
   logoUrl: string;
   /** Logo bawaan bundle, dipakai kalau logo tenant gagal dimuat. */
@@ -28,6 +30,16 @@ export type BrandingDefaults = Omit<Branding, "logoUrl">;
 const pickString = (value: unknown, fallback: string): string =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : fallback;
 
+/**
+ * Array berisi string dipakai apa adanya (baris kosong dibuang), termasuk `[]` untuk nota tanpa baris tambahan.
+ * Field yang tidak ada atau bukan array memakai default, supaya tenant lain tidak mewarisi alamat yang salah
+ * hanya karena salah ketik tipe.
+ */
+const pickLines = (value: unknown, fallback: string[]): string[] =>
+  Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter((v) => v !== "")
+    : fallback;
+
 /** Gabungkan isi branding.json dengan default; field yang kosong/salah tipe memakai default. */
 export const parseBranding = (raw: unknown, defaults: BrandingDefaults): Branding => {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -35,6 +47,7 @@ export const parseBranding = (raw: unknown, defaults: BrandingDefaults): Brandin
     name: pickString(data.name, defaults.name),
     tagline: pickString(data.tagline, defaults.tagline),
     receiptName: pickString(data.receiptName, defaults.receiptName),
+    receiptLines: pickLines(data.receiptLines, defaults.receiptLines),
     logoUrl: BRANDING_LOGO_URL,
     fallbackLogoUrl: defaults.fallbackLogoUrl,
   };
@@ -45,3 +58,10 @@ export const brandingFromDefaults = (defaults: BrandingDefaults): Branding => ({
   ...defaults,
   logoUrl: defaults.fallbackLogoUrl,
 });
+
+/**
+ * Header nota untuk raw ESC/POS. Dipanggil saat printer sudah di mode center align
+ * (`ESC a 1`), jadi tiap baris cukup dikirim tanpa padding spasi.
+ */
+export const buildReceiptHeaderRaw = (branding: Pick<Branding, "receiptName" | "receiptLines">): string =>
+  [branding.receiptName, ...branding.receiptLines].map((line) => `${line}\n`).join("");

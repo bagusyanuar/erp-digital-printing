@@ -51,9 +51,12 @@ import {
   generateInvoiceReceiptRawData,
   generateSpkRawData,
 } from "../utils/invoice-receipt.utils";
+import { useBranding } from "../../shared/branding/useBranding";
+import { ReceiptHeader } from "../../shared/branding/ReceiptHeader";
 import { useInvoice } from "../hooks/useInvoice";
 
 const InvoicePage = () => {
+  const branding = useBranding();
   const {
     // Search & Filters
     searchQuery,
@@ -2338,21 +2341,7 @@ const InvoicePage = () => {
               <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto flex-1 min-h-0 shadow-inner">
               <div className="text-center space-y-1 pb-4 border-b border-dashed border-slate-300 dark:border-slate-700">
                 {/* Sama dengan header raw ESC/POS di invoice-receipt.utils.ts (yang benar-benar tercetak). */}
-                <span className="font-bold text-sm block">
-                  MADE DIGITAL PRINTING
-                </span>
-                <span className="block text-[10px] text-muted-foreground">
-                  INDOOR - OUTDOOR - A3+ - DTF - SPANDUK KAIN
-                </span>
-                <span className="block text-[10px] text-muted-foreground">
-                  Jl. Kali Sindang, Jagalan, Jebres - Solo
-                </span>
-                <span className="block text-[10px] text-muted-foreground">
-                  Buka : 08.00 (Pagi) - 01.00 (Malam)
-                </span>
-                <span className="block text-[10px] text-muted-foreground">
-                  WA. 082134305050
-                </span>
+                <ReceiptHeader lineClassName="text-muted-foreground" />
               </div>
 
               {/* Receipt metadata */}
@@ -2559,6 +2548,7 @@ const InvoicePage = () => {
                     )?.trim();
 
                     const rawData = generateInvoiceReceiptRawData(selectedInvoice, {
+                      header: branding,
                       cashierName: currentCashierName,
                       deadline:
                         effectiveReceiptDeadline && effectiveReceiptDeadline !== "-"
@@ -2650,6 +2640,7 @@ const InvoicePage = () => {
                     )?.trim();
 
                     const rawData = generateInvoiceReceiptRawData(selectedInvoice, {
+                      header: branding,
                       cashierName: currentCashierName,
                       deadline:
                         effectiveReceiptDeadline && effectiveReceiptDeadline !== "-"
@@ -3303,15 +3294,7 @@ const InvoicePage = () => {
           return (
             <div>
               <div className="text-center space-y-1 pb-4 border-b border-dashed border-gray-400">
-                <span className="font-bold text-sm block">
-                  MADE DIGITAL PRINTING
-                </span>
-                <span className="block text-[10px] text-gray-600">
-                  Jl. Kali Sindang, Jagalan, Jebres - Solo
-                </span>
-                <span className="block text-[10px] text-gray-600">
-                  WA. 082134305050
-                </span>
+                <ReceiptHeader lineClassName="text-gray-600" />
               </div>
 
               {/* Receipt metadata */}
