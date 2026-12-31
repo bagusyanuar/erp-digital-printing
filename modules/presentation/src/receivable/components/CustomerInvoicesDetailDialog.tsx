@@ -273,7 +273,11 @@ export const CustomerInvoicesDetailDialog: React.FC<CustomerInvoicesDetailDialog
       showCloseButton={true}
       className="max-w-4xl w-full p-6 rounded-2xl border-border/50 bg-card text-foreground max-h-[90vh] flex flex-col"
     >
-      <div className="space-y-5 flex flex-col min-h-0 flex-1">
+      {/*
+        Tinggi dibatasi di sini (90vh dikurangi padding p-6 dialog), karena Card pembungkus di
+        komponen Dialog bukan flex container sehingga max-h-[90vh] di atas tidak sampai ke daftar nota.
+      */}
+      <div className="space-y-5 flex flex-col min-h-0 max-h-[calc(90vh-3rem)]">
         {/* Header - Beri pr-12 sm:pr-14 agar tidak tabrakan dengan tombol Close Dialog (LuX) */}
         <div className="border-b border-border/30 pb-4 shrink-0 pr-12 sm:pr-14">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -354,7 +358,7 @@ export const CustomerInvoicesDetailDialog: React.FC<CustomerInvoicesDetailDialog
         </div>
 
         {/* Invoices List / Table */}
-        <div className="space-y-3 flex-1 overflow-y-auto pr-1">
+        <div className="space-y-3 flex-1 min-h-0 overflow-y-auto pr-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Daftar Rincian Nota Transaksi ({customer.invoices.length})
