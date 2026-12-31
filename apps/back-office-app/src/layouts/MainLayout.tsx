@@ -5,6 +5,7 @@ import {
   AppLayoutHeader,
 } from "@erp-digital-printing/ui/Layout";
 import { NavSidebar } from "@shell/components/NavSidebar";
+import { ThemeSwitcher } from "@presentation/shared/theme/ThemeSwitcher";
 
 interface RouteHandle {
   title?: string;
@@ -21,7 +22,11 @@ export const MainLayout = () => {
 
   return (
     <AppLayout sidebar={<NavSidebar />}>
-      {title && <AppLayoutHeader title={title} />}
+      {title && (
+        <AppLayoutHeader title={title}>
+          <ThemeSwitcher />
+        </AppLayoutHeader>
+      )}
       <AppLayoutContent className={!title ? "p-0" : ""}>
         <Outlet />
       </AppLayoutContent>

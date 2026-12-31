@@ -2337,14 +2337,21 @@ const InvoicePage = () => {
               {/* Simulated Receipt Paper container */}
               <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl font-mono text-[11px] leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto flex-1 min-h-0 shadow-inner">
               <div className="text-center space-y-1 pb-4 border-b border-dashed border-slate-300 dark:border-slate-700">
+                {/* Sama dengan header raw ESC/POS di invoice-receipt.utils.ts (yang benar-benar tercetak). */}
                 <span className="font-bold text-sm block">
-                  DIGITAL PRINTING ERP
+                  MADE DIGITAL PRINTING
                 </span>
                 <span className="block text-[10px] text-muted-foreground">
-                  Jl. Percetakan Keren No. 88, Jakarta
+                  INDOOR - OUTDOOR - A3+ - DTF - SPANDUK KAIN
                 </span>
                 <span className="block text-[10px] text-muted-foreground">
-                  Telp: 021-555-9081
+                  Jl. Kali Sindang, Jagalan, Jebres - Solo
+                </span>
+                <span className="block text-[10px] text-muted-foreground">
+                  Buka : 08.00 (Pagi) - 01.00 (Malam)
+                </span>
+                <span className="block text-[10px] text-muted-foreground">
+                  WA. 082134305050
                 </span>
               </div>
 

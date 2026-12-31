@@ -1,8 +1,48 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import path from 'path'
+import fs from 'fs'
+
+/**
+ * Dev only: meniru `location /branding/` di shared-nginx.
+ * /branding/<file> dilayani dari .dev-branding/<VITE_DEV_BRANDING_TENANT>/<file>,
+ * fallback ke .dev-branding/_default/<file>, selain itu 404.
+ * Folder .dev-branding/ tidak masuk git. Sengaja tidak memakai public/ karena isinya ikut ke build produksi.
+ */
+function devBranding(tenant: string | undefined): Plugin {
+  const root = path.resolve(__dirname, '.dev-branding')
+  const types: Record<string, string> = {
+    '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.jpg': 'image/jpeg',
+    '.webp': 'image/webp',
+  }
+  return {
+    name: 'dev-branding',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/branding', (req, res) => {
+        const file = decodeURIComponent((req.url ?? '').split('?')[0]).replace(/^\/+/, '')
+        // Hanya nama file sederhana, tanpa sub-folder / "..".
+        const dirs = [tenant, '_default'].filter((d): d is string => !!d && /^[a-z0-9-]+$|^_default$/.test(d))
+        const found = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(file)
+          ? dirs.map((d) => path.join(root, d, file)).find((f) => fs.existsSync(f))
+          : undefined
+        if (!found) {
+          res.statusCode = 404
+          res.end('not found')
+          return
+        }
+        res.setHeader('Content-Type', types[path.extname(found)] ?? 'application/octet-stream')
+        res.setHeader('Cache-Control', 'no-cache')
+        fs.createReadStream(found).pipe(res)
+      })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -14,6 +54,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       tsconfigPaths(),
+      devBranding(env.VITE_DEV_BRANDING_TENANT),
     ],
     resolve: {
       alias: {

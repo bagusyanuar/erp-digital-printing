@@ -3,8 +3,19 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DIProvider } from "@presentation/shared/di/DIProvider";
 import type { AppContainer } from "@presentation/shared/di/DIContext";
+import { BrandingProvider } from "@presentation/shared/branding/BrandingProvider";
+import type { BrandingDefaults } from "@presentation/shared/branding/branding";
+import brandLogo from "../assets/brand-logo.png";
 
 const queryClient = new QueryClient();
+
+// Dipakai kalau /branding/* tenant tidak tersedia. Nilai = tampilan tenant `made` sebelum fitur branding.
+const brandingDefaults: BrandingDefaults = {
+  name: "MADE",
+  tagline: "Digital Printing ERP",
+  receiptName: "MADE DIGITAL PRINTING",
+  fallbackLogoUrl: brandLogo,
+};
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -23,7 +34,9 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
 }) => {
   return (
     <QueryClientProvider client={queryClient}>
-      <DIProvider container={container}>{children}</DIProvider>
+      <DIProvider container={container}>
+        <BrandingProvider defaults={brandingDefaults}>{children}</BrandingProvider>
+      </DIProvider>
     </QueryClientProvider>
   );
 };

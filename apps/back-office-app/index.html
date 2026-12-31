@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>back-office-app</title>
+    <script>
+      // Terapkan tema sebelum React jalan supaya tidak ada kedipan putih di mode gelap.
+      // Harus sama dengan modules/presentation/src/shared/theme/theme.ts (key "erp-theme").
+      (function () {
+        try {
+          var p = localStorage.getItem("erp-theme");
+          var dark = p === "dark" || (p !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
