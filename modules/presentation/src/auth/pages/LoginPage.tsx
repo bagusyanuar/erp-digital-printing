@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { LuMail, LuLock, LuLogIn } from "@erp-digital-printing/ui/icons";
+import { LuMail, LuLock } from "@erp-digital-printing/ui/icons";
 import { TextField } from "@erp-digital-printing/ui/TextField";
 import { PasswordField } from "@erp-digital-printing/ui/PasswordField";
 import { Button } from "@erp-digital-printing/ui/Button";
@@ -10,13 +10,12 @@ import { Checkbox } from "@erp-digital-printing/ui/Checkbox";
 import { Label } from "@erp-digital-printing/ui/Label";
 import { HelperText } from "@erp-digital-printing/ui/HelperText";
 import { useLogin } from "../hooks/useLogin";
+import { BrandLogo } from "../../shared/branding/BrandLogo";
+import { useBranding } from "../../shared/branding/useBranding";
 
-interface LoginPageProps {
-  logo?: string;
-}
-
-export default function LoginPage({ logo }: LoginPageProps) {
+export default function LoginPage() {
   const { register, errors, isLoading, handleSubmit } = useLogin();
+  const { name } = useBranding();
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background p-4 font-sans text-foreground">
@@ -33,24 +32,14 @@ export default function LoginPage({ logo }: LoginPageProps) {
             animate={{ scale: 1, opacity: 1 }}
             className="mx-auto flex items-center justify-center"
           >
-            {logo ? (
-              <div className="relative">
-                <img
-                  src={logo}
-                  alt="Logo"
-                  className="h-24 w-auto object-contain drop-shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)] dark:invert dark:hue-rotate-180 dark:brightness-125"
-                />
-                <div className="absolute inset-0 bg-primary/10 blur-3xl -z-10 rounded-full" />
-              </div>
-            ) : (
-              <div className="h-16 w-16 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground shadow-xl shadow-primary/30">
-                <LuLogIn size={32} />
-              </div>
-            )}
+            <div className="relative">
+              <BrandLogo className="h-24 w-auto object-contain drop-shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)] dark:invert dark:hue-rotate-180 dark:brightness-125" />
+              <div className="absolute inset-0 bg-primary/10 blur-3xl -z-10 rounded-full" />
+            </div>
           </motion.div>
           <div className="space-y-1.5">
             <h1 className="text-4xl font-black tracking-tight bg-gradient-to-b from-foreground to-foreground/70 bg-clip-text text-transparent">
-              ERP Printing
+              {name}
             </h1>
             <p className="text-sm text-muted-foreground font-medium max-w-[280px] mx-auto leading-relaxed">
               Silakan login untuk mengelola operasional Anda secara efisien

@@ -31,3 +31,6 @@ storybook-static
 env-config.js
 **/routeTree.gen.ts
 **/.tanstack.ssl/
+
+# Contoh branding tenant untuk local dev (lihat devBranding di vite.config.ts)
+.dev-branding/

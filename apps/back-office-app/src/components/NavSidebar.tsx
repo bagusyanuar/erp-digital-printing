@@ -57,9 +57,11 @@ import {
 import type { UserModel } from "@core/user/domains/models/user.model";
 import type { ChangeUserPasswordInput } from "@core/user/domains/repositories/user.repository";
 import type { AppError } from "@core/shared/errors/domain.error";
+import { useBranding } from "@presentation/shared/branding/useBranding";
 
 export const NavSidebar = () => {
   const { logout } = useLogout();
+  const branding = useBranding();
   const { data: userProfile, isLoading } = useProfile();
   const roles = userProfile?.roles;
   const canAccessDashboard = isAdministrator(roles) || isAdmin(roles);
@@ -142,15 +144,15 @@ export const NavSidebar = () => {
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary font-bold">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary font-bold">
             <LuBox className="h-6 w-6" />
           </div>
-          <div className="flex flex-col">
-            <span className="text-xl font-black text-sidebar-foreground tracking-tighter leading-none">
-              MADE
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-xl font-black text-sidebar-foreground tracking-tighter leading-none">
+              {branding.name}
             </span>
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">
-              Digital Printing ERP
+            <span className="truncate text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1">
+              {branding.tagline}
             </span>
           </div>
         </div>
