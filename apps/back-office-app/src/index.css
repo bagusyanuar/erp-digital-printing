@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap');
 @import "tailwindcss";
+/* `dark:` mengikuti class .dark (pilihan tema manual), bukan langsung setting perangkat. */
+@custom-variant dark (&:where(.dark, .dark *));
 @source "../../../modules/presentation/src";
 @source "../../../packages/ui/src";
 @import "../../../packages/ui/src/theme.css";

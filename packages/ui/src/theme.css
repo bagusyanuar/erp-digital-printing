@@ -30,29 +30,16 @@
     --muted-foreground: #64748b;
     --primary: #e11d48;
     --primary-foreground: #ffffff;
-  }
-  
-  /* Otomatis Dark Mode dari Sistem/Browser */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --background: #020617;
-      --foreground: #f8fafc;
-      --card: #0b1120;
-      --card-foreground: #f8fafc;
-      --sidebar: #0b1120;
-      --sidebar-foreground: #f8fafc;
-      --sidebar-accent: rgba(255,255,255,0.05);
-      --sidebar-accent-foreground: #ffffff;
-      --border: rgba(255,255,255,0.05);
-      --muted: rgba(255,255,255,0.05);
-      --muted-foreground: #94a3b8;
-      --primary: #eb1b33;
-      --primary-foreground: #ffffff;
-    }
+    color-scheme: light;
   }
 
-  /* Manual Dark Mode via Class */
+  /*
+   * Dark mode via class `.dark` di <html>, dipasang oleh pilihan tema (Terang / Gelap / Ikuti perangkat).
+   * "Ikuti perangkat" tetap membaca prefers-color-scheme, tapi lewat JS (lihat shared/theme/theme.ts),
+   * jadi di sini TIDAK ada lagi @media (prefers-color-scheme).
+   */
   .dark {
+    color-scheme: dark;
     --background: #020617;
     --foreground: #f8fafc;
     --card: #0b1120;

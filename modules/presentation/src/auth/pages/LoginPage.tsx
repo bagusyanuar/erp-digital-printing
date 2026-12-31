@@ -12,13 +12,15 @@ import { HelperText } from "@erp-digital-printing/ui/HelperText";
 import { useLogin } from "../hooks/useLogin";
 import { BrandLogo } from "../../shared/branding/BrandLogo";
 import { useBranding } from "../../shared/branding/useBranding";
+import { ThemeSwitcher } from "../../shared/theme/ThemeSwitcher";
 
 export default function LoginPage() {
   const { register, errors, isLoading, handleSubmit } = useLogin();
   const { name } = useBranding();
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background p-4 font-sans text-foreground">
+    <div className="relative min-h-screen w-full flex items-center justify-center bg-background p-4 font-sans text-foreground">
+      <ThemeSwitcher className="absolute right-4 top-4" />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
